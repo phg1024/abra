@@ -45,7 +45,7 @@ LGFX_Sprite canvas(&lcd);
 bool useCanvas = false;
 #endif
 
-static const char *FW = "0.61";
+static const char *FW = "0.62";
 
 // Watchdog (RP2040): if loop() stops for WDT_MS the chip reboots by itself. Before each step loop() writes a
 // breadcrumb into a watchdog scratch register, which survives that reboot; hello then reports where it stopped.
@@ -1233,7 +1233,15 @@ void knobTurns() {
 // screen, went back to these). The screen's tab strip uses the same hues (stateRGB).
 CRGB stateColor(const Slot *s, uint32_t now) {
   if (!s) return CRGB::Black;
-  if (s->st == "perm") return (s->waiting && (now / 300) % 2) ? CRGB::Black : cfg.perm;
+  if (s->st == "perm") {
+    // waiting for you (user, 12-27: every waiting key moves): a fast blink when the keypad can answer it now; a slow
+    // breath (2.4 s, 15%-100%) when it has to be answered in the app (asked in words, handed back after the wait, a
+    // terminal session, a plan)
+    if (s->waiting) return (now / 300) % 2 ? CRGB::Black : cfg.perm;
+    CRGB c = cfg.perm;
+    c.nscale8_video(38 + scale8(quadwave8((uint8_t)((now * 256UL / 2400UL) & 0xff)), 217));
+    return c;
+  }
   if (s->st == "work") return cfg.work;
   if (s->st == "done") return s->unread ? cfg.done : cfg.read;
   if (s->st == "err") return cfg.err;

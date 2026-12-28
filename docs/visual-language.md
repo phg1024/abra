@@ -133,8 +133,10 @@ One source line is one paragraph; a blank line adds 10 px.
 ## Key lights
 
 The keys show the same states as the screen, in the LED values above. The selected session key is brightest,
-the other session keys dimmer (Abra app → 颜色 → 亮度), and the room light scales them all. The talk key breathes
-violet. A key can have its own colour (Abra app → 键位), which wins over its function's colour, but a session
+the other session keys dimmer (Abra app → 颜色 → 亮度), and the room light scales them all. A session waiting for
+you always moves: amber blinking fast (0.3 s) when the keypad can answer it now, amber breathing slowly (2.4 s,
+15–100 %) when it has to be answered in the app (asked in words, handed back after the wait, a terminal session).
+The talk key breathes violet. A key can have its own colour (Abra app → 键位), which wins over its function's colour, but a session
 key always shows its session's state.
 
 ## The Abra app (macOS)
