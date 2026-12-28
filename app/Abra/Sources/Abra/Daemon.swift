@@ -39,6 +39,13 @@ struct KeypadStatus: Equatable {
     var sessions = 0
     var codex = 0
     var waiting: [String] = []   // names of the sessions waiting for you
+    var lights: [SessionLight] = []   // the first six sessions in keypad order: the menu bar icon's dots
+}
+
+/// one session as the menu bar shows it: its state (perm / work / done / err / idle) and whether it is unread
+struct SessionLight: Equatable {
+    var state: String
+    var unread: Bool
 }
 
 /// Talks to agentdeck on 127.0.0.1 with the token in ~/.config/agentdeck/token.
@@ -123,6 +130,9 @@ struct Daemon {
                                 let p = s["pending"] as? [String: Any]
                                 return (p?["waiting"] as? Bool) == true || (s["state"] as? String) == "perm"
                                     ? (s["name"] as? String ?? "?") : nil
+                            },
+                            lights: ss.sorted { ($0["slot"] as? Int ?? 99) < ($1["slot"] as? Int ?? 99) }.prefix(6).map {
+                                SessionLight(state: $0["state"] as? String ?? "idle", unread: $0["unread"] as? Bool ?? false)
                             })
     }
 }

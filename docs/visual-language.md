@@ -145,9 +145,12 @@ key always shows its session's state.
 - **键位**: the board as the keypad sits: keys Raised, edged in their light's colour with a soft glow; the
   selected key filled with its colour. The knob is a plain dark circle.
 - Errors in red-orange under the tabs.
-- **Menu bar**: the template logo (screen outline over six dots). The screen fills in while a session waits for
-  you; the dots go hollow while the keypad is not connected. Its menu: the keypad's state, the sessions, who
-  waits, 打开 Abra (⌘,), 退出.
+- **Menu bar** (in colour, 12-27): the logo's screen outline over six dots. Each dot is one of the first six
+  sessions in keypad order, in its state colour: amber waiting, blue working, violet done (45 % once read),
+  red-orange error, grey idle; a slot with no session is faint. The outline is black or white with the menu bar
+  and fills amber while a session waits; with the keypad not connected the dots are hollow grey
+  (`visual-language/menubar-states.png`). Its menu: the keypad's state, the sessions, who waits, 打开 Abra (⌘,), 退出.
+- **Open at login**: on from the first run (switch on the Status page); started at login it stays in the menu bar.
 - **Languages**: Chinese and English, following the system, or picked on the 状态 / Status page.
 
 `Theme` in `app/Abra/Sources/Abra/Theme.swift` holds every colour; nothing in the views is a raw colour.

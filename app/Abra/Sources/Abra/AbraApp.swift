@@ -21,7 +21,9 @@ struct AbraApp: App {
         MenuBarExtra {   // the menu bar (docs/visual-language.md: the template logo; it fills in when one waits)
             MenuBarMenu().environmentObject(model)
         } label: {
-            Image(nsImage: menuBarImage(waiting: !model.status.waiting.isEmpty, connected: model.keypadConnected))
+            Image(nsImage: menuBarImage(lights: model.status.lights, waiting: !model.status.waiting.isEmpty,
+                                        connected: model.keypadConnected))
+                .renderingMode(.original)
         }
     }
 }
@@ -65,22 +67,52 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 }
 
-/// the logo as a menu bar template: the screen's outline over six dots (black on clear, macOS tints it); the
-/// screen fills in while a session waits for you, the dots are hollow while the keypad is not connected
-func menuBarImage(waiting: Bool, connected: Bool) -> NSImage {
+/// The menu bar icon (user, 12-27: in colour, following the sessions): the logo's screen over six dots. Each dot is
+/// one of the first six sessions in keypad order, in its state colour (amber waiting, blue working, violet done, dim
+/// violet done and read, red-orange error, grey idle); a slot with no session is faint. The screen's outline follows
+/// the menu bar (black or white) and fills amber while a session waits. Keypad not connected: hollow grey dots.
+func menuBarImage(lights: [SessionLight], waiting: Bool, connected: Bool) -> NSImage {
     let img = NSImage(size: NSSize(width: 18, height: 18), flipped: true) { _ in
         let s: CGFloat = 18 / 64
-        NSColor.black.set()
-        let screen = NSBezierPath(roundedRect: NSRect(x: 6 * s, y: 8 * s, width: 52 * s, height: 22 * s), xRadius: 5 * s, yRadius: 5 * s)
-        if waiting { screen.fill() } else { screen.lineWidth = 5 * s; screen.stroke() }
-        for (x, y) in [(17, 41), (32, 41), (47, 41), (17, 54), (32, 54), (47, 54)] as [(CGFloat, CGFloat)] {
-            let dot = NSBezierPath(ovalIn: NSRect(x: (x - 6) * s, y: (y - 6) * s, width: 12 * s, height: 12 * s))
-            if connected { dot.fill() } else { dot.lineWidth = 3 * s; dot.stroke() }
+        let screen = NSBezierPath(roundedRect: NSRect(x: 6 * s, y: 6 * s, width: 52 * s, height: 22 * s), xRadius: 5 * s, yRadius: 5 * s)
+        if waiting {
+            NSColor(Theme.amber).setFill()
+            screen.fill()
+        } else {
+            NSColor.labelColor.setStroke()
+            screen.lineWidth = 5 * s
+            screen.stroke()
+        }
+        for (i, (x, y)) in ([(15, 40), (32, 40), (49, 40), (15, 55), (32, 55), (49, 55)] as [(CGFloat, CGFloat)]).enumerated() {
+            let r: CGFloat = 6.5
+            let dot = NSBezierPath(ovalIn: NSRect(x: (x - r) * s, y: (y - r) * s, width: 2 * r * s, height: 2 * r * s))
+            if !connected {
+                NSColor.tertiaryLabelColor.setStroke()
+                dot.lineWidth = 3 * s
+                dot.stroke()
+                continue
+            }
+            if i < lights.count {
+                lightColor(lights[i]).setFill()
+            } else {
+                NSColor.quaternaryLabelColor.setFill()
+            }
+            dot.fill()
         }
         return true
     }
-    img.isTemplate = true
+    img.isTemplate = false
     return img
+}
+
+func lightColor(_ l: SessionLight) -> NSColor {
+    switch l.state {
+    case "perm": return NSColor(Theme.amber)
+    case "work": return NSColor(Theme.blue)
+    case "done": return NSColor(Theme.violet).withAlphaComponent(l.unread ? 1 : 0.45)
+    case "err": return NSColor(Theme.red)
+    default: return NSColor.secondaryLabelColor   // idle
+    }
 }
 
 /// what the menu bar icon opens: the keypad's state, who waits, open the window, quit
