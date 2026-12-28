@@ -186,6 +186,8 @@ struct ColorsView: View {
 }
 
 struct StatusView: View {
+    @State private var loginOn = LoginItem.on
+    @State private var loginError: String?
     @EnvironmentObject var model: Model
 
     var body: some View {
@@ -207,6 +209,17 @@ struct StatusView: View {
                     Text("中文").tag(Lang.zh)
                     Text("English").tag(Lang.en)
                 }
+                Toggle(tr("开机时启动（只在菜单栏）", "Open at login (menu bar only)"), isOn: Binding {
+                    loginOn
+                } set: { on in
+                    do { try LoginItem.set(on); loginError = nil } catch { loginError = error.localizedDescription }
+                    loginOn = LoginItem.on
+                })
+                if LoginItem.needsApproval {
+                    Text(tr("要在 系统设置 › 通用 › 登录项 里允许 Abra。", "Allow Abra in System Settings › General › Login Items."))
+                        .font(.caption).foregroundStyle(Theme.amber)
+                }
+                if let e = loginError { Text(e).font(.caption).foregroundStyle(Theme.red) }
             }
         }
         .formStyle(.grouped)

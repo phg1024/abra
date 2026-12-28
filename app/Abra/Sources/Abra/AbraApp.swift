@@ -1,8 +1,10 @@
 import AppKit
+import ServiceManagement
 import SwiftUI
 
 @main
 struct AbraApp: App {
+    @NSApplicationDelegateAdaptor(AppDelegate.self) private var delegate
     @StateObject private var model = Model()
 
     var body: some Scene {
@@ -20,6 +22,45 @@ struct AbraApp: App {
             MenuBarMenu().environmentObject(model)
         } label: {
             Image(nsImage: menuBarImage(waiting: !model.status.waiting.isEmpty, connected: model.keypadConnected))
+        }
+    }
+}
+
+/// Open at login (user, 12-27): registered as the app's own login item (SMAppService) the first time Abra runs, and
+/// switchable on the Status page. Started at login it stays in the menu bar: the window closes right away.
+enum LoginItem {
+    static var on: Bool { SMAppService.mainApp.status == .enabled }
+    static var needsApproval: Bool { SMAppService.mainApp.status == .requiresApproval }
+
+    static func set(_ on: Bool) throws {
+        if on { try SMAppService.mainApp.register() } else { try SMAppService.mainApp.unregister() }
+    }
+
+    /// the first run turns it on; after that only the switch changes it
+    static func firstRun() {
+        let key = "loginItemSet"
+        guard !UserDefaults.standard.bool(forKey: key) else { return }
+        UserDefaults.standard.set(true, forKey: key)
+        try? set(true)
+    }
+}
+
+final class AppDelegate: NSObject, NSApplicationDelegate {
+    func applicationWillFinishLaunching(_ notification: Notification) {
+        // read now: the launch event is gone once launching finishes
+        let ev = NSAppleEventManager.shared().currentAppleEvent
+        launchedAtLogin = ev?.eventID == kAEOpenApplication &&
+            ev?.paramDescriptor(forKeyword: keyAEPropData)?.enumCodeValue == keyAELaunchedAsLogInItem
+    }
+
+    private var launchedAtLogin = false
+
+    func applicationDidFinishLaunching(_ notification: Notification) {
+        LoginItem.firstRun()
+        if launchedAtLogin {
+            DispatchQueue.main.async {
+                for w in NSApp.windows where w.identifier?.rawValue.contains("main") == true { w.close() }
+            }
         }
     }
 }

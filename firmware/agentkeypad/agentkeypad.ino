@@ -29,6 +29,8 @@ struct CustKey {
 #include <ArduinoJson.h>
 #include <atomic>
 #include <type_traits>
+#include <vector>
+#include "md.h"     // simple Markdown for agents' replies on the screen (tests/test_md.cpp)
 #include <FastLED.h>
 #if defined(ARDUINO_ARCH_RP2040)
 #include <Keyboard.h>  // the Pico is also a USB keyboard: the talk key holds right Control (Cadabra's dictation key here; its default is right Option)
@@ -43,7 +45,7 @@ LGFX_Sprite canvas(&lcd);
 bool useCanvas = false;
 #endif
 
-static const char *FW = "0.60";
+static const char *FW = "0.61";
 
 // Watchdog (RP2040): if loop() stops for WDT_MS the chip reboots by itself. Before each step loop() writes a
 // breadcrumb into a watchdog scratch register, which survives that reboot; hello then reports where it stopped.
@@ -1387,13 +1389,13 @@ uint16_t rgbHex(uint32_t hex) { return lcd.color565(hex >> 16, (hex >> 8) & 0xff
 static const uint32_t S_BG = 0x121016, S_TAB = 0x121016, S_TEXT = 0xFFFFFF, S_BODY = 0xC9C6D4, S_MUTED = 0x8A8696,
                       S_LINE = 0x2E2B36, S_TRACK = 0x2A2731, S_BAR = 0x5E5B68, S_TOAST = 0x1C1A22,
                       S_TOOL = 0xF7C548, S_LINK = 0x28C85A, S_NOMAC = 0xA066FF, S_PANEL = 0x1C1A22,
-                      S_EDGE = 0x2E2B36;
+                      S_EDGE = 0x2E2B36, S_RAISED = 0x26232E;
 static const uint32_t C_GOLD = 0xF7C548;   // the star: the one thing Abra shares with Cadabra
 #else
 static const uint32_t S_BG = 0x000000, S_TAB = 0x000000, S_TEXT = 0xFFFFFF, S_BODY = 0xD2D2D2, S_MUTED = 0x969696,
                       S_LINE = 0x323232, S_TRACK = 0x303030, S_BAR = 0x787878, S_TOAST = 0x1E1E1E,
                       S_TOOL = 0xE6C07B, S_LINK = 0x288C46, S_NOMAC = 0xC878FF, S_PANEL = 0x16161A,
-                      S_EDGE = 0x2D2D32;
+                      S_EDGE = 0x2D2D32, S_RAISED = 0x26262C;
 #endif
 uint16_t stateRGB(const String &st) {   // the LEDs' hues
   if (st == "perm") return rgbHex(S_PERM);
@@ -1819,6 +1821,201 @@ void drawBody(G &g, const String &text, int bodyTop, const MixFont &f) {
   }
 }
 
+// ---- Markdown on the zoom page (user, 12-27: "simple Markdown formatting") ----------------------------------
+// md.h splits the reply into lines and styled spans; this lays them out once per text (wrapped to the page, cached
+// while it scrolls) and draws the visible rows. Headings bold and white (# and ## at title size), **bold** white,
+// `code` in the monospaced font on a raised chip, code blocks on a panel, bullets as dots with a hanging indent,
+// numbers, quotes with a bar, rules, link text in blue, ~~strike~~ muted. docs/visual-language.md has the rules.
+struct MdPiece {
+  String text;
+  uint8_t style;
+  int16_t x, w;
+};
+struct MdRow {
+  int16_t y, h;
+  uint8_t kind, level;
+  int16_t x0;          // where the marker / quote bar goes
+  bool first;          // the block's first row: it carries the marker
+  String marker;
+  std::vector<MdPiece> pcs;
+};
+std::vector<MdRow> mdRows;
+String mdFor;
+int mdHeight = 0;
+
+String mdPlain(const String &s) { return String(md::plain(std::string(s.c_str())).c_str()); }
+
+const MixFont &mdFont(uint8_t style, uint8_t kind, uint8_t level) {
+  if (kind == md::CODE || style == md::CODE_SPAN) return F_MONO;
+  if (kind == md::HEADING && level <= 2) return F_TITLE;
+  if (kind == md::HEADING || style == md::BOLD) return F_BOLD;
+  return F_BODY;
+}
+
+template <typename G>
+void mdLayout(G &g, const String &text) {
+  mdRows.clear();
+  std::vector<md::Line> lines = md::parse(std::string(text.c_str()));
+  const int X = 12, W = 456;
+  int y = 0;
+  bool prevCode = false;
+  for (const md::Line &L : lines) {
+    if (L.kind == md::BLANK) {
+      y += 10;
+      continue;
+    }
+    bool code = L.kind == md::CODE;
+    if (code != prevCode && !mdRows.empty()) y += 4;   // room for the code panel's edge
+    prevCode = code;
+    MdRow row;
+    row.kind = L.kind;
+    row.level = L.level;
+    row.first = true;
+    if (L.kind == md::RULE) {
+      row.y = y;
+      row.h = 16;
+      row.x0 = X;
+      mdRows.push_back(row);
+      y += 16;
+      continue;
+    }
+    bool big = L.kind == md::HEADING && L.level <= 2;
+    if (L.kind == md::HEADING && !mdRows.empty()) y += 6;
+    int lh = big ? 36 : code ? 24 : BODY_LH;
+    int indent = L.kind == md::BULLET || L.kind == md::NUMBER ? 16 * L.level
+                 : L.kind == md::QUOTE                    ? 14 * (L.level + 1)
+                                                          : 0;
+    int textX = X + indent, maxX = X + W;
+    row.x0 = X + indent;
+    if (L.kind == md::BULLET) {
+      row.marker = L.marker.c_str();
+      textX += row.marker.length() ? mixWidth(g, row.marker, F_BODY) + 6 : 18;
+    } else if (L.kind == md::NUMBER) {
+      row.marker = L.marker.c_str();
+      int mw = mixWidth(g, row.marker, F_BODY) + 6;
+      textX += mw < 24 ? 24 : mw;
+    } else if (code) {
+      textX = X + 8;
+      maxX = X + W - 8;
+    }
+    row.y = y;
+    row.h = lh;
+    int x = textX;
+    auto newRow = [&]() {
+      mdRows.push_back(row);
+      y += lh;
+      row.pcs.clear();
+      row.y = y;
+      row.first = false;
+      x = textX;
+    };
+    auto add = [&](const String &u, uint8_t st, int uw) {
+      if (!row.pcs.empty() && row.pcs.back().style == st && row.pcs.back().x + row.pcs.back().w == x) {
+        row.pcs.back().text += u;
+        row.pcs.back().w += uw;
+      } else {
+        row.pcs.push_back({u, st, (int16_t)x, (int16_t)uw});
+      }
+      x += uw;
+    };
+    for (const md::Span &sp : L.spans) {
+      const MixFont &f = mdFont(sp.style, L.kind, L.level);
+      String s = sp.text.c_str();
+      int i = 0, n = s.length();
+      while (i < n) {   // units: a Latin word, one space, or one Chinese character
+        int j = i;
+        if (s[i] == ' ') j = i + 1;
+        else if ((uint8_t)s[i] < 0x80)
+          while (j < n && (uint8_t)s[j] < 0x80 && s[j] != ' ') j++;
+        else j = i + u8len(s[i]);
+        String u = s.substring(i, j);
+        i = j;
+        int uw = mixWidth(g, u, f);
+        if (x + uw > maxX && x > textX) {
+          newRow();
+          if (u == " " && !code) continue;   // no space at the start of a wrapped row
+        }
+        if (uw > maxX - textX) {             // longer than a whole row: break it anywhere
+          for (int k = 0; k < (int)u.length();) {
+            int l = u8len(u[k]);
+            String ch = u.substring(k, k + l);
+            k += l;
+            int cw = mixWidth(g, ch, f);
+            if (x + cw > maxX && x > textX) newRow();
+            add(ch, sp.style, cw);
+          }
+          continue;
+        }
+        add(u, sp.style, uw);
+      }
+    }
+    mdRows.push_back(row);
+    y += lh;
+  }
+  mdHeight = y;
+}
+
+template <typename G>
+void drawMarkdown(G &g, const String &text, int bodyTop) {
+  if (text != mdFor) {
+    mdFor = text;
+    mdLayout(g, text);
+  }
+  int viewH = FOOT_Y - 2 - bodyTop;
+  scrollMax = mdHeight > viewH ? mdHeight - viewH : 0;
+  if (scrollY > scrollMax) scrollY = scrollMax;
+  if (scrollY < 0) scrollY = 0;
+  int oy = bodyTop - scrollY, bottom = FOOT_Y - 2;
+  g.setClipRect(0, bodyTop, 480, viewH);
+  for (size_t i = 0; i < mdRows.size();) {   // code blocks: one panel behind their rows
+    if (mdRows[i].kind != md::CODE) {
+      i++;
+      continue;
+    }
+    size_t j = i;
+    while (j < mdRows.size() && mdRows[j].kind == md::CODE) j++;
+    int top = oy + mdRows[i].y - 3, bot = oy + mdRows[j - 1].y + mdRows[j - 1].h + 1;
+    if (bot > bodyTop && top < bottom) g.fillRoundRect(12, top, 456, bot - top, 6, rgbHex(S_PANEL));
+    i = j;
+  }
+  for (const MdRow &r : mdRows) {
+    int ry = oy + r.y;
+    if (ry + r.h <= bodyTop || ry >= bottom) continue;
+    if (r.kind == md::RULE) {
+      g.drawFastHLine(12, ry + r.h / 2, 456, rgbHex(S_EDGE));
+      continue;
+    }
+    if (r.kind == md::QUOTE)
+      for (int q = 0; q <= r.level; q++) g.fillRect(12 + 14 * q, ry, 3, r.h, rgbHex(S_EDGE));
+    if (r.first && (r.kind == md::BULLET || r.kind == md::NUMBER)) {
+      g.setTextColor(rgbHex(S_MUTED));
+      if (r.marker.length()) mixDraw(g, r.marker, r.x0, ry, F_BODY);
+      else g.fillCircle(r.x0 + 6, ry + 13, r.level ? 2 : 3, rgbHex(S_MUTED));
+    }
+    for (const MdPiece &p : r.pcs) {
+      uint32_t col = S_BODY;
+      if (r.kind == md::HEADING || p.style == md::BOLD) col = S_TEXT;
+      if (p.style == md::LINK) col = S_WORK;
+      if (p.style == md::MUTED || (r.kind == md::QUOTE && p.style == md::BODY)) col = S_MUTED;
+      if (p.style == md::CODE_SPAN && r.kind != md::CODE) {
+        g.fillRoundRect(p.x - 3, ry + 1, p.w + 6, r.h - 3, 4, rgbHex(S_RAISED));
+        col = S_TEXT;
+      }
+      g.setTextColor(rgbHex(col));
+      mixDraw(g, p.text, p.x, ry, mdFont(p.style, r.kind, r.level));
+    }
+  }
+  g.clearClipRect();
+  if (scrollMax) {
+    int contentH = mdHeight;
+    int barH = viewH * viewH / contentH;
+    if (barH < 16) barH = 16;
+    int barY = bodyTop + (viewH - barH) * scrollY / scrollMax;
+    g.fillRect(474, bodyTop, 3, viewH, rgbHex(S_TRACK));
+    g.fillRect(474, barY, 3, barH, rgbHex(S_BAR));
+  }
+}
+
 // Standalone mode's screen: the keys as they sit on the keypad, each with what it types, and the knob (user,
 // 2026-11-30). Units of 84 x 56 px with 8 px gaps: rows 1-2 are sessions 1-3 / 4-6 with the knob to their right,
 // row 3 is talk (2u), approve, deny, enter. A held key is drawn filled. screen_mock.py draws the same.
@@ -1984,7 +2181,7 @@ void drawOverview(G &g) {
     mixDraw(g, st, x + 17, y + 34, F_TAB);
     String bodyText;
     if (t.rid.length()) bodyText = (t.tool.length() ? t.tool + ": " : String("")) + t.sum;
-    else bodyText = t.msg.length() ? t.msg : t.prompt;
+    else bodyText = mdPlain(t.msg.length() ? t.msg : t.prompt);   // the start of the reply, markup stripped
     g.setTextColor(body);
     g.setClipRect(x + 8, y + 60, OV_W - 14, OV_H - 64);
     drawWrapped(g, bodyText, x + 10, y + 60, OV_W - 18, 19, y + OV_H - 4, F_TAB);
@@ -2017,7 +2214,7 @@ void drawZoom(G &g, const Slot &s) {
     drawBody(g, s.sum, y + BODY_LH + 4, codeTool(s.tool) ? F_MONO : F_BODY);
   } else {
     g.setTextColor(rgbHex(S_BODY));
-    drawBody(g, s.msg.length() ? s.msg : s.prompt, y, F_BODY);
+    drawMarkdown(g, s.msg.length() ? s.msg : s.prompt, y);
   }
   g.drawFastHLine(8, FOOT_Y - 1, 464, rgbHex(S_LINE));
   g.setTextColor(rgbHex(S_MUTED));

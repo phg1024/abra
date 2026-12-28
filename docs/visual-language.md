@@ -108,6 +108,28 @@ approve and deny only, not states, so the logo changed with the LEDs.
   filled with that colour; the knob's choice ringed in white.
 - Nothing else is coloured. A message is Body on Night.
 
+### Markdown in replies (firmware 0.61)
+
+An agent's reply on the zoom page is drawn as simple Markdown (`firmware/agentkeypad/md.h`, tested by
+`tests/test_md.cpp`); the overview cards show the same text with the markup stripped.
+
+| Markdown | On the screen |
+|---|---|
+| `#`, `##` | title size (28 px bold), white, 6 px above |
+| `###` and smaller, `**bold**` | bold body, white (body text is Body #C9C6D4) |
+| `` `code` `` | monospaced, white, on a Raised #26232E chip |
+| ```` ``` ```` blocks | monospaced on a Card-coloured panel, indent kept, 24 px lines |
+| `-` `*` `+` items | a Muted dot, text hanging 18 px in; each level of nesting 16 px further |
+| `1.` items | the number in Muted, text hanging after it |
+| `>` quotes | a 3 px Edge bar per level, text Muted |
+| `---` | a 1 px Edge rule |
+| `[text](url)` | the text in Working blue (no URL: nothing to click) |
+| `~~strike~~` | Muted |
+| `*italic*` | plain (there is no italic font) |
+| tables | each row on a line, cells joined by a Muted " · " |
+
+One source line is one paragraph; a blank line adds 10 px.
+
 ## Key lights
 
 The keys show the same states as the screen, in the LED values above. The selected session key is brightest,
@@ -145,4 +167,4 @@ state.
 | Key LEDs | `~/.config/agentdeck/look.json` through `daemon/agentdeck.py` (`DEFAULT_LOOK`) |
 | Mac app | `app/Abra/Sources/Abra/Theme.swift`, `AppIcon.icns` |
 | Logo files | `docs/visual-language/` |
-| Web page | the project page (abra) |
+| Web page | `docs/index.html` (phg1024.github.io/abra) |

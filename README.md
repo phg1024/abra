@@ -21,6 +21,9 @@ The language of the whole thing is light: **amber** = waiting for you, **blue** 
   key combination such as ⌘Z) and its colour, from the Abra app; no reflash.
 - **Microphone:** a 48 kHz USB microphone ("Abra Mic") with a slide switch and a status light.
 - **Room light:** a light sensor dims the screen and keys in a dark room.
+- **Readable replies:** an agent's reply is shown with simple Markdown formatting (headings, bold, code, lists,
+  quotes) when you open its session.
+- **The Abra app** lives in the menu bar and opens at login (switch on its Status page).
 
 | Works today | Not yet |
 |---|---|
@@ -39,7 +42,7 @@ The language of the whole thing is light: **amber** = waiting for you, **blue** 
 | `pcb/` | the v2 board: generator scripts, KiCad files, Gerbers, BOM and placement files |
 | `cad/` | the case: generator scripts and ready-to-print STL files for the 3.5" and 2.4" screens |
 | `docs/` | [build guide](docs/BUILD.md), [parts list](docs/BOM.md), [visual language](docs/visual-language.md), key map |
-| `tests/` | daemon and hook tests (no hardware), keypad and microphone tests (with the keypad) |
+| `tests/` | daemon and hook tests (no hardware), the screen's Markdown parser (`test_md.cpp`), keypad and microphone tests (with the keypad) |
 
 ## Quick start
 
@@ -73,6 +76,8 @@ Abra 是一块配合编程智能体（Claude Code 和 OpenAI Codex）用的小�
   都在 Abra app 里改，不用刷固件。
 - **麦克风**：48 kHz 的 USB 麦克风（"Abra Mic"），有拨动开关和状态灯。
 - **环境光**：光敏电阻在暗处把屏幕和键灯调暗。
+- **回复好读**：打开一个会话时，智能体的回复按简单 Markdown 排版（标题、粗体、代码、列表、引用）。
+- **Abra app** 常驻菜单栏，开机自动启动（"状态"页可以关掉）。
 
 | 已经能用 | 还没有 |
 |---|---|
@@ -91,7 +96,7 @@ Abra 是一块配合编程智能体（Claude Code 和 OpenAI Codex）用的小�
 | `pcb/` | v2 主板：生成脚本、KiCad 文件、Gerber、BOM 和贴片坐标 |
 | `cad/` | 外壳：生成脚本，3.5 寸和 2.4 寸屏两种可以直接打印的 STL |
 | `docs/` | [组装指南](docs/BUILD.md)、[零件清单](docs/BOM.md)、[视觉语言](docs/visual-language.md)、键位图 |
-| `tests/` | 守护程序和挂钩测试（不用硬件），键盘和麦克风测试（要接键盘） |
+| `tests/` | 守护程序和挂钩测试（不用硬件）、屏幕 Markdown 解析器测试（`test_md.cpp`）、键盘和麦克风测试（要接键盘） |
 
 ## 开始
 
