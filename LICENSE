@@ -1,0 +1,22 @@
+Abra is licensed in three parts. SPDX identifiers in brackets.
+
+Software [MIT] — LICENSES/MIT.txt
+  firmware/ (except the font data below), daemon/, install/, tests/, app/, and the Python
+  generator scripts in pcb/ and cad/ and docs/.
+
+Hardware [CERN-OHL-P-2.0] — LICENSES/CERN-OHL-P-2.0.txt
+  The board design (pcb/v2/out/, the footprints in pcb/keypad.pretty/) and the case models
+  (cad/v2-astra/*/print/*.stl). Copyright (c) 2026 Peihong Guo.
+
+Documentation and images [CC-BY-4.0] — LICENSES/CC-BY-4.0.txt
+  docs/, the READMEs, the renders and the Abra mark. Copyright (c) 2026 Peihong Guo.
+
+Third-party parts keep their own licences:
+  - Noto Sans SC (screen font data in firmware/agentkeypad/cjk_n*.h): SIL OFL 1.1,
+    firmware/agentkeypad/OFL-NotoSansSC.txt
+  - Fusion Pixel, JetBrains Mono (v1 fonts): SIL OFL 1.1; WenQuanYi Bitmap Song: GPL-2.0 with font
+    exception. Texts in firmware/agentkeypad/fonts-licences/
+  - Libraries used at build time, not included: LovyanGFX (FreeBSD), FastLED (MIT),
+    ArduinoJson (MIT), the arduino-pico core and TinyUSB (LGPL-2.1 / MIT).
+  - The board refers to KiCad's standard 3D models and some standard footprints (CC-BY-SA-4.0 with
+    the KiCad library exception); no KiCad model files are included.

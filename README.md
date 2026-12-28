@@ -1,0 +1,105 @@
+# Abra
+
+**English** · [中文](#中文)
+
+![Abra, 3.5" case (render)](docs/images/abra-35.jpg)
+
+Abra is a small keypad for working with coding agents (Claude Code and OpenAI Codex) on a Mac. Its screen shows up
+to eight agent sessions at once, each key lights in the colour of its session's state, and when an agent asks for
+permission or asks a question with a few options, you answer on the keypad without switching windows. A built-in
+microphone with its own switch is there for dictation.
+
+The language of the whole thing is light: **amber** = waiting for you, **blue** = working, **violet** = done,
+**red-orange** = error. Screen, key lights and logo use the same colours ([visual language](docs/visual-language.md)).
+
+## What it does
+
+- **Overview:** eight session cards facing keys 1–8. Press a number to open that session (the knob scrolls), press
+  again to go back. Opening a session also brings its window forward on the Mac.
+- **Answer:** approve / deny a permission request, or pick one of 2–4 options on the keys under the screen.
+- **Keys you can set:** every key's action (a session, approve, deny, next, talk, Enter, Esc, Backspace, or any
+  key combination such as ⌘Z) and its colour, from the Abra app; no reflash.
+- **Microphone:** a 48 kHz USB microphone ("Abra Mic") with a slide switch and a status light.
+- **Room light:** a light sensor dims the screen and keys in a dark room.
+
+| Works today | Not yet |
+|---|---|
+| Claude Code: everything above | Interrupt (stop an agent mid-turn) from the keypad |
+| Codex (CLI and desktop): cards, states, zoom, jumping to its window | Codex: answering option questions (Codex doesn't send them through hooks) |
+| Codex: approve / deny from the keypad (built, not yet tried on a real request) | The 2.4" screen in the keypad firmware (the case is ready) |
+
+## What's here
+
+| Folder | |
+|---|---|
+| `firmware/` | RP2350 firmware (Arduino, arduino-pico core), the bring-up test sketch, font tools |
+| `daemon/` | `agentdeck.py`, the Mac-side daemon (Python standard library only), and the agent hook script |
+| `install/` | installs the daemon as a launchd user agent and the hooks for Claude Code and Codex |
+| `app/` | the Abra app (SwiftUI, macOS 14+): keys, colours, status, menu bar icon; Chinese and English |
+| `pcb/` | the v2 board: generator scripts, KiCad files, Gerbers, BOM and placement files |
+| `cad/` | the case: generator scripts and ready-to-print STL files for the 3.5" and 2.4" screens |
+| `docs/` | [build guide](docs/BUILD.md), [parts list](docs/BOM.md), [visual language](docs/visual-language.md), key map |
+| `tests/` | daemon and hook tests (no hardware), keypad and microphone tests (with the keypad) |
+
+## Quick start
+
+1. Get the board made and do the bring-up checks: [docs/BUILD.md](docs/BUILD.md).
+2. Print a case and wire the screen and side parts (same guide).
+3. Flash: `sh firmware/build.sh v2 flash` ([firmware/README.md](firmware/README.md)).
+4. On the Mac: `sh install/install.sh`, `python3 install/install_hooks.py` (add `--codex` for Codex),
+   `sh app/build.sh`.
+
+## Licence
+
+Software MIT, hardware CERN-OHL-P-2.0, documentation and images CC BY 4.0; fonts and libraries keep their own.
+Details in [LICENSE](LICENSE).
+
+---
+
+## 中文
+
+Abra 是一块配合编程智能体（Claude Code 和 OpenAI Codex）用的小键盘，接在 Mac 上。屏幕上同时显示最多 8 个会话，每个键的灯是
+它那个会话的状态色；智能体要你批准、或者给出几个选项让你选的时候，直接在键盘上回答，不用切窗口。另外有一个带开关的麦克风，
+用来语音输入。
+
+整套东西靠灯说话：**琥珀** = 等你，**蓝** = 进行中，**紫** = 完成，**橙红** = 出错。屏幕、键灯和 logo 用同一组颜色
+（[视觉语言](docs/visual-language.md)）。
+
+## 能做什么
+
+- **总览**：8 张会话卡片对着键 1–8。按数字键整屏看那个会话（旋钮翻页），再按一次回总览；同时 Mac 上把那个会话的窗口切到前面。
+- **回答**：批准 / 拒绝权限请求，或者在屏幕下方对着的键上选 2–4 个选项里的一个。
+- **键位可改**：每个键做什么（某个会话、批准、拒绝、下一个、说话、回车、Esc、删除，或者任意组合键，比如 ⌘Z）和它的颜色，
+  都在 Abra app 里改，不用刷固件。
+- **麦克风**：48 kHz 的 USB 麦克风（"Abra Mic"），有拨动开关和状态灯。
+- **环境光**：光敏电阻在暗处把屏幕和键灯调暗。
+
+| 已经能用 | 还没有 |
+|---|---|
+| Claude Code：上面全部 | 在键盘上打断智能体 |
+| Codex（命令行和桌面版）：卡片、状态、放大、跳到窗口 | Codex 的选项提问（Codex 不经过挂钩发出来） |
+| Codex：在键盘上批准 / 拒绝（做好了，还没在真实请求上试过） | 正式固件里的 2.4 寸屏（外壳已经有了） |
+
+## 目录
+
+| 目录 | |
+|---|---|
+| `firmware/` | RP2350 固件（Arduino，arduino-pico 核心）、上电测试固件、字体工具 |
+| `daemon/` | Mac 端守护程序 `agentdeck.py`（只用 Python 标准库）和挂钩脚本 |
+| `install/` | 把守护程序装成 launchd 用户代理，给 Claude Code 和 Codex 装挂钩 |
+| `app/` | Abra app（SwiftUI，macOS 14+）：键位、颜色、状态、菜单栏图标，中英文 |
+| `pcb/` | v2 主板：生成脚本、KiCad 文件、Gerber、BOM 和贴片坐标 |
+| `cad/` | 外壳：生成脚本，3.5 寸和 2.4 寸屏两种可以直接打印的 STL |
+| `docs/` | [组装指南](docs/BUILD.md)、[零件清单](docs/BOM.md)、[视觉语言](docs/visual-language.md)、键位图 |
+| `tests/` | 守护程序和挂钩测试（不用硬件），键盘和麦克风测试（要接键盘） |
+
+## 开始
+
+1. 做板子、按顺序做上电检查：[docs/BUILD.md](docs/BUILD.md)。
+2. 打印外壳，接屏幕和侧边小件（同一份指南）。
+3. 刷固件：`sh firmware/build.sh v2 flash`（[firmware/README.md](firmware/README.md)）。
+4. Mac 上：`sh install/install.sh`、`python3 install/install_hooks.py`（Codex 加 `--codex`）、`sh app/build.sh`。
+
+## 许可证
+
+软件 MIT，硬件 CERN-OHL-P-2.0，文档和图片 CC BY 4.0；字体和库照它们自己的许可证。详见 [LICENSE](LICENSE)。

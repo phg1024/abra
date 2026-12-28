@@ -1,0 +1,48 @@
+#!/usr/bin/python3 -I
+"""Claude Code (or, with --agent codex, Codex) hook -> agentdeck daemon. Installed as ~/.local/bin/agentdeck-hook,
+used for every hook event. Codex's hooks use the same JSON in and out (~/.codex/hooks.json, install_hooks.py --codex).
+
+Never blocks Claude Code on errors: if the daemon is down or slow it exits 0 without output, so the normal flow
+(and the normal permission dialog) applies. Only for PermissionRequest, and for AskUserQuestion's PreToolUse with
+--ask (a synchronous entry of its own, so the keypad can answer the question), does it print the daemon's decision;
+the asynchronous PreToolUse entry leaves AskUserQuestion to that one.
+"""
+import json
+import os
+import sys
+import urllib.request
+from pathlib import Path
+
+PORT = os.environ.get("AGENTDECK_PORT", "47823")
+CONF = Path(os.environ.get("AGENTDECK_DIR", Path.home() / ".config" / "agentdeck"))
+ENV_KEYS = ("CLAUDE_CODE_ENTRYPOINT", "CLAUDE_CODE_HOST_SESSION_ID")
+
+
+def main():
+    try:
+        ev = json.load(sys.stdin)
+        tok = (CONF / "token").read_text().strip()
+    except (OSError, ValueError):
+        return
+    ask = ev.get("hook_event_name") == "PreToolUse" and ev.get("tool_name") == "AskUserQuestion"
+    if ask != ("--ask" in sys.argv[1:]):
+        return                                        # the other PreToolUse entry handles this one
+    ev["_ask"] = ask
+    args = sys.argv[1:]
+    ev["_agent"] = args[args.index("--agent") + 1] if "--agent" in args[:-1] else "claude"
+    ev["_env"] = {k: os.environ.get(k, "") for k in ENV_KEYS}
+    for k in ("tool_response", "transcript_path"):    # big or not needed
+        ev.pop(k, None)
+    perm = ev.get("hook_event_name") == "PermissionRequest" or ask
+    req = urllib.request.Request(f"http://127.0.0.1:{PORT}/event", data=json.dumps(ev).encode(), method="POST",
+                                 headers={"Content-Type": "application/json", "X-Agentdeck-Token": tok})
+    try:
+        with urllib.request.urlopen(req, timeout=115 if perm else 2) as r:
+            out = r.read()
+    except Exception:
+        return
+    if perm and out and out != b"null":
+        sys.stdout.write(out.decode())
+
+
+main()

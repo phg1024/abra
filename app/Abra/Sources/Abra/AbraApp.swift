@@ -1,0 +1,201 @@
+import AppKit
+import SwiftUI
+
+@main
+struct AbraApp: App {
+    @StateObject private var model = Model()
+
+    var body: some Scene {
+        Window("Abra", id: "main") {
+            ContentView()
+                .environmentObject(model)
+                .frame(minWidth: 760, minHeight: 640)
+                .preferredColorScheme(.dark)
+                .tint(Theme.amber)
+                .background(Theme.night)
+        }
+        .windowResizability(.contentMinSize)
+
+        MenuBarExtra {   // the menu bar (docs/visual-language.md: the template logo; it fills in when one waits)
+            MenuBarMenu().environmentObject(model)
+        } label: {
+            Image(nsImage: menuBarImage(waiting: !model.status.waiting.isEmpty, connected: model.keypadConnected))
+        }
+    }
+}
+
+/// the logo as a menu bar template: the screen's outline over six dots (black on clear, macOS tints it); the
+/// screen fills in while a session waits for you, the dots are hollow while the keypad is not connected
+func menuBarImage(waiting: Bool, connected: Bool) -> NSImage {
+    let img = NSImage(size: NSSize(width: 18, height: 18), flipped: true) { _ in
+        let s: CGFloat = 18 / 64
+        NSColor.black.set()
+        let screen = NSBezierPath(roundedRect: NSRect(x: 6 * s, y: 8 * s, width: 52 * s, height: 22 * s), xRadius: 5 * s, yRadius: 5 * s)
+        if waiting { screen.fill() } else { screen.lineWidth = 5 * s; screen.stroke() }
+        for (x, y) in [(17, 41), (32, 41), (47, 41), (17, 54), (32, 54), (47, 54)] as [(CGFloat, CGFloat)] {
+            let dot = NSBezierPath(ovalIn: NSRect(x: (x - 6) * s, y: (y - 6) * s, width: 12 * s, height: 12 * s))
+            if connected { dot.fill() } else { dot.lineWidth = 3 * s; dot.stroke() }
+        }
+        return true
+    }
+    img.isTemplate = true
+    return img
+}
+
+/// what the menu bar icon opens: the keypad's state, who waits, open the window, quit
+struct MenuBarMenu: View {
+    @EnvironmentObject var model: Model
+    @Environment(\.openWindow) private var openWindow
+
+    var body: some View {
+        Text(model.keypadConnected ? tr("Abra 已连接 · 固件 ", "Abra connected · firmware ") + (model.status.fw ?? "?")
+                                   : model.daemonUp ? tr("键盘没连上", "Keypad not connected") : tr("守护进程没在运行", "Daemon not running"))
+        Text(tr("\(model.status.sessions) 个会话", "\(model.status.sessions) sessions")
+             + (model.status.codex > 0 ? tr("（Codex \(model.status.codex) 个）", " (\(model.status.codex) Codex)") : ""))
+        if !model.status.waiting.isEmpty {
+            Divider()
+            Text(tr("等你：", "Waiting for you:"))
+            ForEach(model.status.waiting, id: \.self) { Text("  " + $0) }
+        }
+        Divider()
+        Button(tr("打开 Abra…", "Open Abra…")) {
+            openWindow(id: "main")
+            NSApp.activate(ignoringOtherApps: true)
+        }
+        .keyboardShortcut(",")
+        Divider()
+        Button(tr("退出 Abra", "Quit Abra")) { NSApp.terminate(nil) }.keyboardShortcut("q")
+    }
+}
+
+/// The settings being edited. Every change goes to the daemon (and so the keypad) after a short pause.
+@MainActor
+final class Model: ObservableObject {
+    @Published var look: Look?
+    @Published var keymap: Keymap?
+    @Published var status = KeypadStatus()
+    @Published var daemonUp = false
+    @Published var error: String?
+    @Published var lang: Lang = appLang
+    private var sendTask: Task<Void, Never>?
+    private var lastSent: Look?
+
+    init() {
+        Task { await load() }
+        Task {
+            while !Task.isCancelled {
+                await refreshStatus()
+                try? await Task.sleep(for: .seconds(2))
+            }
+        }
+    }
+
+    var keypadConnected: Bool { status.port != nil }
+
+    func setLang(_ l: Lang) {
+        appLang = l
+        if l == .system { UserDefaults.standard.removeObject(forKey: "lang") } else { UserDefaults.standard.set(l.rawValue, forKey: "lang") }
+        lang = l
+    }
+
+    func load() async {
+        do {
+            let l = try await Daemon.look()
+            lastSent = l
+            look = l
+            keymap = try await Daemon.keymap()
+            error = nil
+        } catch {
+            self.error = error.localizedDescription
+        }
+    }
+
+    func refreshStatus() async {
+        do {
+            let s = try await Daemon.status()
+            let reconnected = s.port != nil && status.port == nil
+            status = s
+            daemonUp = true
+            if look == nil || reconnected { await load() }
+        } catch {
+            daemonUp = false
+            status = KeypadStatus()
+        }
+    }
+
+    /// called on every colour edit: send the whole look 0.12 s after the last change, then show it on the keys
+    func changed(demo: String? = nil) {
+        sendTask?.cancel()
+        sendTask = Task {
+            try? await Task.sleep(for: .milliseconds(120))
+            guard !Task.isCancelled, let l = look, l != lastSent else { return }
+            do {
+                lastSent = try await Daemon.save(l)
+                error = nil
+                if let demo { await Daemon.demo(demo) }
+            } catch {
+                self.error = error.localizedDescription
+            }
+        }
+    }
+
+    func reset() {
+        Task {
+            do {
+                let l = try await Daemon.reset()
+                lastSent = l
+                look = l
+            } catch {
+                self.error = error.localizedDescription
+            }
+        }
+    }
+
+    func demo(_ what: String) {
+        Task { await Daemon.demo(what) }
+    }
+
+    /// set key i's action and send the whole key map
+    func setAction(_ i: Int, _ action: String) {
+        guard var km = keymap, km.keys.indices.contains(i), km.keys[i] != action else { return }
+        km.keys[i] = action
+        keymap = km
+        Task {
+            do {
+                keymap = try await Daemon.saveKeys(km.keys)
+                error = nil
+            } catch {
+                self.error = error.localizedDescription
+                keymap = try? await Daemon.keymap()
+            }
+        }
+    }
+
+    func resetKeys() {
+        guard let km = keymap else { return }
+        Task {
+            do {
+                keymap = try await Daemon.resetKeys(km.keys)
+                error = nil
+            } catch {
+                self.error = error.localizedDescription
+            }
+        }
+    }
+
+    /// key i's own colour (nil: the colour its action gives it)
+    func ownColor(_ i: Int) -> [Int]? {
+        guard let ks = look?.led.keys, ks.indices.contains(i) else { return nil }
+        return ks[i]
+    }
+
+    func setOwnColor(_ i: Int, _ rgb: [Int]?) {
+        guard look != nil else { return }
+        var ks = look?.led.keys ?? []
+        while ks.count <= i { ks.append(nil) }
+        ks[i] = rgb
+        while let last = ks.last, last == nil { ks.removeLast() }
+        look?.led.keys = ks
+        changed()
+    }
+}

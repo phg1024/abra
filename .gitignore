@@ -1,0 +1,8 @@
+firmware/build*/
+firmware/bringup-v2/build/
+firmware/.venv/
+app/build/
+app/*/.build/
+__pycache__/
+*.pyc
+.DS_Store
