@@ -226,7 +226,7 @@ footer a { color: var(--muted); }
       <div class="card">
         <div class="dot"><i style="--c: var(--wait)"></i></div>
         <h3><span lang="zh">一个会话一盏灯</span><span lang="en">A light for every session</span></h3>
-        <p><span lang="zh">八个会话键各有一颗灯，颜色和屏幕上那张卡片的标记永远一致。</span><span lang="en">Each of the eight session keys has its own light, and its colour always matches the badge on that session's card.</span></p>
+        <p><span lang="zh">八个会话键各有一颗灯，颜色和屏幕上那张卡片的标记永远一致。等你的键一直在动：能在键盘上回答时快闪，要去 App 里回答时（比如 agent 用文字问你）慢慢呼吸。</span><span lang="en">Each of the eight session keys has its own light, and its colour always matches the badge on that session's card. A waiting key always moves: a fast blink when the keypad can answer, a slow breath when the answer has to go in the app (say, the agent asked in words).</span></p>
         <div class="legend">
           <span><b style="--c: var(--wait)"></b><span lang="zh">等你</span><span lang="en">waiting for you</span></span>
           <span><b style="--c: var(--work)"></b><span lang="zh">在干活</span><span lang="en">working</span></span>
@@ -238,7 +238,7 @@ footer a { color: var(--muted); }
       <div class="card">
         <div class="dot"><i style="--c: var(--work)"></i></div>
         <h3><span lang="zh">八个会话一屏看完</span><span lang="en">Eight sessions on one screen</span></h3>
-        <p><span lang="zh">3.5 寸屏上两排卡片，每张正对着打开它的那个键：编号、名字、状态，和它最后说的话。按一下旋钮放大一个会话，转动就能往下读。</span><span lang="en">The 3.5-inch screen shows two rows of cards, each right above the key that opens it: number, name, state, and the start of its last reply. Press the knob to zoom into one, and turn it to read on.</span></p>
+        <p><span lang="zh">3.5 寸屏上两排卡片，每张正对着打开它的那个键：编号、名字、状态，和它最后说的话。按一下旋钮放大一个会话，转动就能往下读；放大后的回复带简单的 Markdown 排版：标题、粗体、代码、列表和引用。</span><span lang="en">The 3.5-inch screen shows two rows of cards, each right above the key that opens it: number, name, state, and the start of its last reply. Press the knob to zoom into one, and turn it to read on; zoomed in, the reply keeps simple Markdown formatting: headings, bold, code, lists and quotes.</span></p>
       </div>
       <div class="card">
         <div class="dot"><i style="--c: var(--done)"></i></div>
@@ -253,7 +253,7 @@ footer a { color: var(--muted); }
       <div class="card">
         <div class="dot"><i style="--c: var(--wait)"></i></div>
         <h3><span lang="zh">Claude Code 和 Codex</span><span lang="en">Claude Code and Codex</span></h3>
-        <p><span lang="zh">Codex 有自己的 hooks，设计和 Claude Code 几乎一样，同一个小脚本把两边都转给键盘，命令行和 Codex App 都行。Codex 的卡片名字以 "Cx" 开头，选中它，Codex App 就切到那个对话。</span><span class="soon" lang="zh">Codex 审批还没实测</span><span lang="en">Codex has its own hooks, built almost the same way as Claude Code's, so one small script forwards both, from the Codex command line or the app. A Codex card's name starts with "Cx", and picking it brings that thread forward in the Codex app.</span><span class="soon" lang="en">Codex approvals untested</span></p>
+        <p><span lang="zh">Codex 有自己的 hooks，设计和 Claude Code 几乎一样，同一个小脚本把两边都转给键盘，命令行和 Codex App 都行。Codex 的卡片名字以 "Cx" 开头，选中它，Codex App 就切到那个对话。Codex 要权限时，也能在键盘上批准或拒绝；20 秒没人按，就交回 Codex 自己的提示。</span><span lang="en">Codex has its own hooks, built almost the same way as Claude Code's, so one small script forwards both, from the Codex command line or the app. A Codex card's name starts with "Cx", and picking it brings that thread forward in the Codex app. When Codex asks for permission, the keypad can approve or deny it too; with no press in 20 seconds, it goes back to Codex's own prompt.</span></p>
       </div>
       <div class="card">
         <div class="dot"><i style="--c: #b58cff"></i></div>
@@ -327,7 +327,7 @@ footer a { color: var(--muted); }
         <dt><span lang="zh">麦克风</span><span lang="en">Microphone</span></dt><dd><span lang="zh">PDM 麦克风，在 Mac 上是 48 kHz 的 USB 麦克风；物理拨动开关，旁边一颗状态灯</span><span lang="en">a PDM microphone, a 48 kHz USB microphone on the Mac; a physical slide switch with a status light beside it</span></dd>
         <dt><span lang="zh">光线</span><span lang="en">Light sensor</span></dt><dd><span lang="zh">光敏电阻藏在 2 mm 的小孔下面，房间暗了，键灯和屏幕一起变暗</span><span lang="en">a photoresistor under a 2 mm hole; when the room dims, so do the keys and the screen</span></dd>
         <dt><span lang="zh">外壳</span><span lang="en">Case</span></dt><dd><span lang="zh">3D 打印：白色上壳、蓝色底壳、黄色腰线；蓝色的字和图标和上壳一起打，只在头三层换料。配色"晴空"，从 34 种方案里挑的</span><span lang="en">3D printed: white top, blue bottom, a yellow ring around the middle; the blue lettering prints with the top, changing colour only in the first three layers. Colour scheme 晴空 (clear sky), picked from 34</span></dd>
-        <dt><span lang="zh">Mac 端</span><span lang="en">On the Mac</span></dt><dd><span lang="zh">Claude Code 和 Codex 的 hooks，一个开机自启的后台程序（USB 上传 JSON），还有设置按键的 Abra App</span><span lang="en">Claude Code and Codex hooks, a daemon that starts at login (JSON lines over USB), and the Abra app for setting up the keys</span></dd>
+        <dt><span lang="zh">Mac 端</span><span lang="en">On the Mac</span></dt><dd><span lang="zh">Claude Code 和 Codex 的 hooks，一个开机自启的后台程序（USB 上传 JSON），还有 Abra App：设置按键，开机自动打开，菜单栏图标是彩色的，六个点就是前六个会话的状态色</span><span lang="en">Claude Code and Codex hooks, a daemon that starts at login (JSON lines over USB), and the Abra app: it sets up the keys, opens at login, and its menu bar icon is in colour, six dots in the first six sessions' state colours</span></dd>
         <dt><span lang="zh">开源</span><span lang="en">Open source</span></dt><dd><span lang="zh"><a href="https://github.com/phg1024/abra">github.com/phg1024/abra</a>：固件、Mac 端程序和 hooks、App、电路板（KiCad、Gerber、BOM）、两种屏幕的外壳 STL，还有组装指南。软件 MIT，硬件 CERN-OHL-P-2.0，文档 CC BY 4.0</span><span lang="en"><a href="https://github.com/phg1024/abra">github.com/phg1024/abra</a>: firmware, the Mac daemon and hooks, the app, the board (KiCad, Gerbers, BOM), case STLs for both screens, and a build guide. Software MIT, hardware CERN-OHL-P-2.0, docs CC BY 4.0</span></dd>
       </dl>
     </div>
@@ -365,10 +365,10 @@ footer a { color: var(--muted); }
         <div class="state"><span lang="zh">完成</span><span lang="en">Done</span></div>
         <p><span lang="zh">在 Mac 上是 USB 麦克风 Abra Mic，物理开关静音。</span><span lang="en">A USB microphone on the Mac, Abra Mic, muted by a physical switch.</span></p>
       </div>
-      <div class="step" style="--c: var(--work)">
+      <div class="step" style="--c: var(--done)">
         <h3>Codex</h3>
-        <div class="state"><span lang="zh">进行中</span><span lang="en">In progress</span></div>
-        <p><span lang="zh">卡片、状态、放大都通了；审批已经做好，还没在真实会话里试过。</span><span lang="en">Cards, states and zoom work; approvals are built but not yet tried on a real session.</span></p>
+        <div class="state"><span lang="zh">完成</span><span lang="en">Done</span></div>
+        <p><span lang="zh">卡片、状态、放大、跳到对话，还有在键盘上批准和拒绝，命令行和 App 里都行；20 秒没人按，请求交回 Codex 自己的提示。Codex 的选项提问不经过 hooks，所以到不了键盘。</span><span lang="en">Cards, states, zoom, jumping to the thread, and approving or denying from the keypad all work, in the command line and the app; after 20 seconds with no press, the request goes back to Codex's own prompt. Codex's option questions don't go through hooks, so they can't reach the keypad.</span></p>
       </div>
       <div class="step">
         <h3><span lang="zh">还剩的</span><span lang="en">What's left</span></h3>
