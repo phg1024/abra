@@ -28,8 +28,8 @@ The language of the whole thing is light: **amber** = waiting for you, **blue** 
 | Works today | Not yet |
 |---|---|
 | Claude Code: everything above | Interrupt (stop an agent mid-turn) from the keypad |
-| Codex (CLI and desktop): cards, states, zoom, jumping to its window | Codex: answering option questions (Codex doesn't send them through hooks) |
-| Codex: approve / deny from the keypad (built, not yet tried on a real request) | The 2.4" screen in the keypad firmware (the case is ready) |
+| Codex (CLI and desktop): cards, states, zoom, jumping to its window, approve / deny from the keypad | Codex: answering option questions (Codex doesn't send them through hooks) |
+| | The 2.4" screen in the keypad firmware (the case is ready) |
 
 ## What's here
 
@@ -82,8 +82,8 @@ Abra 是一块配合编程智能体（Claude Code 和 OpenAI Codex）用的小�
 | 已经能用 | 还没有 |
 |---|---|
 | Claude Code：上面全部 | 在键盘上打断智能体 |
-| Codex（命令行和桌面版）：卡片、状态、放大、跳到窗口 | Codex 的选项提问（Codex 不经过挂钩发出来） |
-| Codex：在键盘上批准 / 拒绝（做好了，还没在真实请求上试过） | 正式固件里的 2.4 寸屏（外壳已经有了） |
+| Codex（命令行和桌面版）：卡片、状态、放大、跳到窗口、在键盘上批准 / 拒绝 | Codex 的选项提问（Codex 不经过挂钩发出来） |
+| | 正式固件里的 2.4 寸屏（外壳已经有了） |
 
 ## 目录
 
