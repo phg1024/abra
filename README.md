@@ -5,7 +5,7 @@
 ![Abra, 3.5" case (render)](docs/images/abra-35.jpg)
 
 Abra is a small keypad for working with coding agents (Claude Code and OpenAI Codex) on a Mac. Its screen shows up
-to eight agent sessions at once, each key lights in the colour of its session's state, and when an agent asks for
+to sixteen agent sessions, eight at a time, each key lights in the colour of its session's state, and when an agent asks for
 permission or asks a question with a few options, you answer on the keypad without switching windows. A built-in
 microphone with its own switch is there for dictation.
 
@@ -15,7 +15,9 @@ The language of the whole thing is light: **amber** = waiting for you, **blue** 
 ## What it does
 
 - **Overview:** eight session cards facing keys 1–8. Press a number to open that session (the knob scrolls), press
-  again to go back. Opening a session also brings its window forward on the Mac.
+  again to go back. Opening a session also brings its window forward on the Mac. With more than eight, turning the
+  knob past the last card shows the next eight (keys and lights follow the page), and it returns to the first page
+  after 15 s.
 - **Answer:** approve / deny a permission request, or pick one of 2–4 options on the keys under the screen.
 - **Keys you can set:** every key's action (a session, approve, deny, next, talk, Enter, Esc, Backspace, or any
   key combination such as ⌘Z) and its colour, from the Abra app; no reflash.
@@ -61,7 +63,7 @@ Details in [LICENSE](LICENSE).
 
 ## 中文
 
-Abra 是一块配合编程智能体（Claude Code 和 OpenAI Codex）用的小键盘，接在 Mac 上。屏幕上同时显示最多 8 个会话，每个键的灯是
+Abra 是一块配合编程智能体（Claude Code 和 OpenAI Codex）用的小键盘，接在 Mac 上。屏幕上最多管 16 个会话，一页显示 8 个，每个键的灯是
 它那个会话的状态色；智能体要你批准、或者给出几个选项让你选的时候，直接在键盘上回答，不用切窗口。另外有一个带开关的麦克风，
 用来语音输入。
 
@@ -70,7 +72,7 @@ Abra 是一块配合编程智能体（Claude Code 和 OpenAI Codex）用的小�
 
 ## 能做什么
 
-- **总览**：8 张会话卡片对着键 1–8。按数字键整屏看那个会话（旋钮翻页），再按一次回总览；同时 Mac 上把那个会话的窗口切到前面。
+- **总览**：8 张会话卡片对着键 1–8。按数字键整屏看那个会话（旋钮翻页），再按一次回总览；同时 Mac 上把那个会话的窗口切到前面。超过 8 个时，旋钮转过最后一张翻到下一页（按键和键灯跟着这一页），15 秒没动回第 1 页。
 - **回答**：批准 / 拒绝权限请求，或者在屏幕下方对着的键上选 2–4 个选项里的一个。
 - **键位可改**：每个键做什么（某个会话、批准、拒绝、下一个、说话、回车、Esc、删除，或者任意组合键，比如 ⌘Z）和它的颜色，
   都在 Abra app 里改，不用刷固件。

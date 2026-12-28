@@ -45,7 +45,7 @@ LGFX_Sprite canvas(&lcd);
 bool useCanvas = false;
 #endif
 
-static const char *FW = "0.62";
+static const char *FW = "0.64";
 
 // Watchdog (RP2040): if loop() stops for WDT_MS the chip reboots by itself. Before each step loop() writes a
 // breadcrumb into a watchdog scratch register, which survives that reboot; hello then reports where it stopped.
@@ -214,7 +214,7 @@ struct Slot {
   String q;                   // its choices, as the daemon's JSON ("" = none)
   bool unread = false, waiting = false;
 };
-static const int MAXS = 12;   // sessions the Mac sends, in priority order (key k = slots[k - 1])
+static const int MAXS = 16;   // sessions the Mac sends, in priority order: two pages of eight (user, 12-28)
 Slot slots[MAXS];
 int nslots = 0;
 
@@ -241,6 +241,17 @@ String prFor;                     // "n/rid" pr was read from
 int qi = 0, hi = 0;               // the question shown; the knob's choice in it
 uint8_t picks[MAXQ];              // the choices made, a bit per option
 bool zoomed = false;              // v2: one session full screen (else the overview of all)
+// v2 touch (12-28): what a tap at a spot means, written down while a page is drawn
+enum { HIT_SLOT, HIT_Q, HIT_OPT };
+struct Hit {
+  int16_t x, y, w, h;
+  uint8_t kind, idx;
+};
+Hit hits[16];
+int nhits = 0;
+void addHit(int x, int y, int w, int h, uint8_t kind, uint8_t idx) {
+  if (nhits < 16) hits[nhits++] = {(int16_t)x, (int16_t)y, (int16_t)w, (int16_t)h, kind, idx};
+}
 int scrollY = 0, scrollMax = 0;   // the page body's scroll
 static const int KNOB_SCROLL = 54;   // px per knob detent on a full-screen session (two lines)
 #if defined(BOARD_V2)   // the choices' colours, screen and LEDs: blue, teal, amber, violet (docs/visual-language.md)
@@ -487,11 +498,24 @@ void setToast(const String &s) {
 }
 
 Slot *slotAt(int k) { return k >= 1 && k <= nslots ? &slots[k - 1] : nullptr; }   // k-th in priority order
+// pages (user, 12-28): more than eight sessions are shown eight at a time; session key k is the k-th card of the page
+// shown. The knob turned past the last card turns the page; 15 s untouched on a later page goes back to the first.
+int page = 0;
+int npages() { return nslots > 8 ? (nslots + 7) / 8 : 1; }
+Slot *keySlot(int k) { return k >= 1 && k <= 8 ? slotAt(page * 8 + k) : nullptr; }
 
 int posOf(int n) {                     // 1-based position of slot n in the list, 0 if absent
   for (int i = 0; i < nslots; i++)
     if (slots[i].n == n) return i + 1;
   return 0;
+}
+int keyNum(int n) {                    // the session key (1-8) that shows slot n on its page, 0 if absent
+  int p = posOf(n);
+#if defined(BOARD_V2)
+  return p ? (p - 1) % 8 + 1 : 0;
+#else
+  return p;
+#endif
 }
 
 Slot *slotByN(int n) {
@@ -514,6 +538,9 @@ void fixSelection(const String &newWaitingRidSlotHint) {
   if (newWaitingRidSlotHint.length() && !(s && s->waiting)) {
     sel = newWaitingRidSlotHint.toInt();
     s = slotByN(sel);
+#if defined(BOARD_V2)
+    if (s) page = (posOf(sel) - 1) / 8;   // the page with the new request (the first, unless 9+ are waiting)
+#endif
   }
   if (!s) {
     sel = 0;
@@ -565,6 +592,7 @@ void onState(JsonArray arr) {
     if (s.waiting && s.rid.length() && s.n >= 1 && s.n <= MAXS && s.rid != oldRids[s.n] && !newWaiting.length())
       newWaiting = String(s.n);
   }
+  if (page >= npages()) page = npages() - 1;
   fixSelection(newWaiting);
   if (newWaiting.length()) {      // a request to answer: wake up for it
     lastUse = millis();
@@ -679,11 +707,19 @@ void readSerial() {
 
 void moveSel(int dir) {
   if (!nslots) return;
-  int idx = 0;
+  int idx = -1;
   for (int i = 0; i < nslots; i++)
     if (slots[i].n == sel) idx = i;
-  idx = (idx + dir + nslots) % nslots;
+#if defined(BOARD_V2)
+  // the overview: a selection that moved off the page shown (the order changed) starts again from this page's edge
+  if (!zoomed && (idx < 0 || idx / 8 != page)) idx = dir > 0 ? page * 8 - 1 : (page * 8 + 8 < nslots ? page * 8 + 8 : nslots);
+#endif
+  if (idx < 0) idx = 0;
+  idx = ((idx + dir) % nslots + nslots) % nslots;
   sel = slots[idx].n;
+#if defined(BOARD_V2)
+  page = idx / 8;
+#endif
   noteShown();
   userPicked();
   dirty = true;
@@ -817,7 +853,7 @@ void doAction(const String &a) {
   if (optActive() && optAction(a)) return;
 #if defined(BOARD_V2)
   if (macOnline() && a.startsWith("slot")) {   // a session key: that session full screen; the same key again: all
-    Slot *k = slotAt(a.substring(4).toInt());
+    Slot *k = keySlot(a.substring(4).toInt());
     if (k) {
       if (zoomed && sel == k->n) {
         zoomed = false;
@@ -836,7 +872,7 @@ void doAction(const String &a) {
   if (a == "next") return moveSel(1);
   if (a == "prev") return moveSel(-1);
   if (a.startsWith("slot")) {          // slotK: the K-th session in the Mac's priority order
-    Slot *k = slotAt(a.substring(4).toInt());
+    Slot *k = keySlot(a.substring(4).toInt());
     if (k) {
       sel = k->n;
       noteShown();
@@ -1352,7 +1388,7 @@ void showLeds() {
       c = (i == 0 && (now / 1000) % 2) ? cfg.offline : CRGB::Black;  // slow blink: no Mac
       c.nscale8_video(cfg.lvKey);
     } else if (slotKey) {
-      Slot *s = slotAt(a.substring(4).toInt());
+      Slot *s = keySlot(a.substring(4).toInt());
       c = stateColor(s, now);
       c.nscale8_video(s && s->n == sel ? cfg.lvSel : cfg.lvSlot);
     } else if ((a == "approve" || a == "deny") && localKeyFor(a) >= 0 && LOCAL_KEYS[localKeyFor(a)].always) {
@@ -2155,14 +2191,16 @@ void drawOverview(G &g) {
   // for an answer, a dot on an unread one
   for (int i = 0; i < 8; i++) {
     int x = 2 + (i % 4) * (OV_W + 2), y = 2 + (i / 4) * (OV_H + 2);
-    if (i >= nslots) {                 // no session on this key: its number, dim
+    int si = page * 8 + i;             // this card's session: key i + 1 on the page shown
+    if (si < nslots) addHit(x, y, OV_W, OV_H, HIT_SLOT, i + 1);
+    if (si >= nslots) {                // no session on this key: its number, dim
       g.fillRoundRect(x, y, OV_W, OV_H, 10, rgbHex(S_BG));
       g.drawRoundRect(x, y, OV_W, OV_H, 10, rgbHex(S_EDGE));
       g.setTextColor(rgbHex(S_EDGE));
       mixDraw(g, String(i + 1), x + 11, y + 5, F_BOLD);
       continue;
     }
-    const Slot &t = slots[i];
+    const Slot &t = slots[si];
     uint32_t colHex = stateHex(t.st);
     uint16_t col = rgbHex(colHex);
     bool on = t.n == sel;
@@ -2195,16 +2233,21 @@ void drawOverview(G &g) {
     drawWrapped(g, bodyText, x + 10, y + 60, OV_W - 18, 19, y + OV_H - 4, F_TAB);
     g.clearClipRect();
   }
-  if (nslots > 8) {
-    g.setTextColor(rgbHex(S_MUTED));
-    mixDraw(g, String("还有 ") + (nslots - 8) + " 个会话（旋钮选）", 8, FOOT_Y + 4, F_TAB);
+  if (npages() > 1) {                  // pages: which one, and what wants you on the others
+    int other = 0;
+    for (int i = 0; i < nslots; i++)
+      if (i / 8 != page && (slots[i].st == "perm" || slots[i].st == "err")) other++;
+    String f = String("第 ") + (page + 1) + "/" + npages() + " 页 · 旋钮转过最后一张翻页";
+    if (other) f += String(" · 另一页有 ") + other + " 个要你看";
+    g.setTextColor(rgbHex(other ? S_PERM : S_MUTED));
+    mixDraw(g, f, 8, FOOT_Y + 4, F_TAB);
   }
 }
 
 // one session full screen: a bar in its state colour, then its request or latest message
 template <typename G>
 void drawZoom(G &g, const Slot &s) {
-  int k = posOf(s.n);
+  int k = keyNum(s.n);
   gradTitle(g, String(k) + "  " + s.name, stateLabel(s), stateHex(s.st), s.waiting);
   String key = String(s.n) + "/" + s.rid;
   if (key != scrollFor) {
@@ -2238,12 +2281,13 @@ void drawPrompt(G &g, const Slot &s, Prompt &p) {
   uint16_t black = rgbHex(0x000000);
   String right = p.perm ? "要你批准" : "要你选";
   if (p.nq > 1) right += String(" · ") + (qi + 1) + "/" + p.nq;
-  gradTitle(g, String(posOf(s.n)) + "  " + s.name, right, S_PERM, true);
+  gradTitle(g, String(keyNum(s.n)) + "  " + s.name, right, S_PERM, true);
   int y = 44;
   if (p.nq > 1) {                      // one box per question: what is chosen so far ("下一个" moves on)
     int w = (464 - (p.nq - 1) * 6) / p.nq;
     for (int j = 0; j < p.nq; j++) {
       int x = 8 + j * (w + 6);
+      addHit(x, y, w, 40, HIT_Q, j);
       bool on = j == qi;
       g.drawRoundRect(x, y, w, 40, 6, on ? rgbHex(S_PERM) : rgbHex(S_EDGE));
       if (on) g.drawRoundRect(x + 1, y + 1, w - 2, 38, 5, rgbHex(S_PERM));
@@ -2289,6 +2333,7 @@ void drawPrompt(G &g, const Slot &s, Prompt &p) {
     mixDraw(g, fitText(g, hint, F_TAB, 464), 10, hintY, F_TAB);
     for (int i = 0; i < n; i++) {
       int x = 2 + i * 119, w = 117, h = 290 - boxY;
+      addHit(x, boxY, w, h, HIT_OPT, i);
       bool other = i >= q.nopt;
       uint16_t col = rgbHex(other ? OPT_OTHER : OPTC[i]);
       bool on = !other && (picks[qi] >> i & 1);
@@ -2330,6 +2375,7 @@ void drawPrompt(G &g, const Slot &s, Prompt &p) {
   int first = hi >= vis ? hi - vis + 1 : 0;
   for (int r = 0; r < vis && first + r < n; r++) {
     int i = first + r, yy = top + r * rowH;
+    addHit(8, yy, 464, rowH - 4, HIT_OPT, i);
     bool other = i >= q.nopt;
     uint16_t col = rgbHex(other ? OPT_OTHER : OPTC[i % 4]);
     bool on = !other && (picks[qi] >> i & 1);
@@ -2357,6 +2403,7 @@ template <typename G>
 void drawUI(G &g) {
   uint32_t now = millis();
   bool online = macReady && now - lastFromMac < MAC_QUIET_MS;
+  nhits = 0;
   g.fillScreen(rgbHex(S_BG));
   g.setTextDatum(textdatum_t::top_left);
   const Slot *s = slotByN(sel);
@@ -2509,6 +2556,89 @@ void checkTouch() {
       }
   }
 }
+
+#if defined(BOARD_V2) && defined(V2_TOUCH)
+// v2 touch (user, 12-28): taps do what the keys do. Overview: a card opens that session (its key). Full screen: drag
+// up / down scrolls, sideways goes to the next / previous session, a tap goes back to the overview. Choices: a tap
+// picks one (its number key), a tap on the picked one again confirms it (Enter); a question's box at the top goes to
+// that question. Multi-choice: taps tick, Enter sends.
+void touchTap(int x, int y) {
+  for (int i = 0; i < nhits; i++) {
+    const Hit &h = hits[i];
+    if (x < h.x || x >= h.x + h.w || y < h.y || y >= h.y + h.h) continue;
+    if (h.kind == HIT_SLOT) return doAction(String("slot") + h.idx);
+    if (!optActive()) return;
+    if (h.kind == HIT_Q) {
+      if (qi != h.idx) {
+        qi = h.idx;
+        hi = 0;
+        dirty = true;
+      }
+      return;
+    }
+    PQ &q = pr.q[qi];
+    if (h.idx < q.nopt && !q.multi && (picks[qi] >> h.idx & 1)) return optConfirm();
+    return optChoose(h.idx);
+  }
+  if (zoomed && !optActive()) {        // a tap on the page: back to the overview
+    zoomed = false;
+    noteShown();
+    userPicked();
+    dirty = true;
+  }
+}
+
+void checkTouchV2() {
+  lgfx::touch_point_t tp;
+  static bool down = false, dragging = false, waking = false;
+  static int x0, y0, x1, y1, scroll0;
+  if (lcd.getTouch(&tp, 1)) {
+    if (!down) {
+      down = true;
+      dragging = false;
+      waking = wakeUp();                // asleep: this touch only wakes it
+      x0 = x1 = tp.x;
+      y0 = y1 = tp.y;
+      scroll0 = scrollY;
+    } else {
+      x1 = tp.x;
+      y1 = tp.y;
+      if (waking) return;
+      int ddy = y1 - y0;
+      if (!dragging && zoomed && !optActive() && scrollMax && abs(ddy) > TAP_PX && abs(ddy) > abs(x1 - x0))
+        dragging = true;
+      if (dragging) {
+        int ns = constrain(scroll0 - ddy, 0, scrollMax);   // finger up = text up
+        if (ns != scrollY) {
+          scrollY = ns;
+          dirty = true;
+        }
+      }
+    }
+    return;
+  }
+  if (!down) return;
+  down = false;                         // finger lifted: decide what it was
+  if (waking || !macOnline()) return;
+  int dx = x1 - x0, dy = y1 - y0;
+  if (dragging) {
+    reportOp(9, "scroll", scrollY);
+    return;
+  }
+  if (abs(dx) > SWIPE_PX && abs(dx) > 2 * abs(dy)) {
+    reportOp(6, "swipe", dx);
+    if (zoomed && !optActive()) {
+      moveSel(dx < 0 ? 1 : -1);
+      scrollY = 0;
+      dirty = true;
+    }
+    return;
+  }
+  if (abs(dx) >= TAP_PX || abs(dy) >= TAP_PX) return;
+  reportOp(5, "touch", y0 * 1000 + x0);
+  touchTap(x0, y0);
+}
+#endif
 #endif
 
 // ---------- main ----------
@@ -2668,6 +2798,15 @@ void setup() {
   FastLED.clear(true);
 #if HAS_DISPLAY
   lcd.init();
+#if defined(BOARD_V2) && defined(V2_TOUCH)
+  // the screen's RST is tied to VCC: a software reset (SWRESET, then 120 ms) and the init again, so a reboot without
+  // a power cycle starts it clean too
+  lcd.startWrite();
+  lcd.writeCommand(0x01);
+  lcd.endWrite();
+  delay(150);
+  lcd.init();
+#endif
   lcd.setRotation(1);  // landscape 480x320 (v2 too: the bring-up test's 0x28 only held without LovyanGFX's own init,
                        // whose display function control sets the gate scan the other way; rotation 5 came out upside down)
   lcd.setBrightness(BL_ON);
@@ -2770,6 +2909,14 @@ void loop() {
   // signed and with a fresh millis(): a press handled above sets lastUse after `now`, and unsigned now - lastUse
   // then wrapped to a huge idle time and put it straight back to sleep (0.45's first build: every key only woke it)
   if (!asleep && cfg.idleMin && (int32_t)(millis() - lastUse) > (int32_t)(cfg.idleMin * 60000UL)) setAsleep(true);
+#if defined(BOARD_V2)
+  // a later page, 15 s untouched on the overview: back to the first (the most urgent sessions)
+  if (page > 0 && !zoomed && !optActive() && (int32_t)(millis() - lastUse) > 15000) {
+    page = 0;
+    if (posOf(sel) > 8 || !slotByN(sel)) sel = nslots ? slots[0].n : 0;
+    dirty = true;
+  }
+#endif
 
   static uint32_t lastLed = 0;
   if (now - lastLed >= 30) {
@@ -2781,11 +2928,15 @@ void loop() {
 
 #if HAS_DISPLAY
   static uint32_t lastTouch = 0, lastDraw = 0;
-#if !defined(BOARD_V2)                 // the v2 board has no touch lines
+#if !defined(BOARD_V2) || defined(V2_TOUCH)   // v2: only with the touch rewired (TOUCH=1 build)
   if (now - lastTouch >= 30) {
     lastTouch = now;
     CRUMB(5);
+#if defined(BOARD_V2)
+    checkTouchV2();
+#else
     checkTouch();
+#endif
   }
 #endif
   static bool toastShown = false;

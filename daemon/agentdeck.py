@@ -50,13 +50,14 @@ WAIT_S = float(os.environ.get("AGENTDECK_WAIT_S", "110"))      # the hook's own 
 CODEX_WAIT_S = float(os.environ.get("AGENTDECK_CODEX_WAIT_S", "20"))
 CODEX_INDEX = Path(os.environ.get("CODEX_HOME", Path.home() / ".codex")) / "session_index.jsonl"
 ATTACH_S = 5.0
-SLOTS = 12
+SLOTS = 16              # two pages of eight on the keypad (user, 12-28)
 STALE_S = 6 * 3600
-SEED_N = 8              # desktop sessions listed before they send a hook: the keypad's 8 tabs
+SEED_N = SLOTS          # desktop sessions listed before they send a hook: all the keypad holds (two pages)
 DESKTOP_SESSIONS = Path.home() / "Library/Application Support/Claude/claude-code-sessions"
 SERIAL_GLOB = os.environ.get("AGENTDECK_SERIAL", "/dev/cu.usbmodem*")
 KEYPAD_ALIVE_S = 4.0
 VSYS_LOW_MV = 4500      # the keypad reads about 5.0 V on VSYS from a Mac port (2026-11-29); below this, a wiring fault?
+LINE_MAX = 20000        # bytes of one state line; the keypad drops lines over 24 KB
 TEXT_BUDGET = 4800      # characters of message / request text in one state line, shared by the shown sessions
 MIN_SHOWN_S = 0.5       # a keypad approve/deny needs the request to have been on screen this long
 # Matrix key i = row * 4 + column. Phase 1 (breadboard) only has row 0. Local actions run on the keypad:
@@ -257,7 +258,7 @@ def touch(ev):
     s["seeded"] = False
     s["blocked"] = None
     if s["slot"] is None:
-        s["slot"] = free_slot()      # None when all 8 are taken: shown on the console only
+        s["slot"] = free_slot()      # None when all SLOTS are taken: shown on the console only
     if ev.get("cwd"):
         s["cwd"] = ev["cwd"]
     return s
@@ -653,15 +654,23 @@ def keypad_state():
     # the keypad scrolls long text, but its serial line buffer is 24 KB and its heap small: the sessions share
     # TEXT_BUDGET characters (a Chinese one is 3 bytes), each getting between 160 and 900
     each = max(160, min(900, TEXT_BUDGET // max(1, len(shown))))
-    for s in shown:
-        p = s["pending"] or {}
-        st = "perm" if s.get("blocked") and s["state"] in ("done", "idle") else s["state"]   # waits for you: orange
-        out.append({"n": s["slot"], "st": st, "name": s["name"][:28], "u": int(s["unread"]),
-                    "rid": p.get("rid", ""), "w": int(bool(p.get("waiting"))), "tool": p.get("tool", ""),
-                    "sum": p.get("summary", "")[:each], "msg": (s.get("blocked") or s["last_msg"])[:each], "p": s["prompt"][:160]})
-        if p.get("waiting") and p.get("q"):
-            out[-1]["q"] = p["q"]           # the choices: the keypad shows them on keys 1-4
-    return {"t": "state", "s": out}
+    plen = 160
+    while True:
+        out = []
+        for s in shown:
+            p = s["pending"] or {}
+            st = "perm" if s.get("blocked") and s["state"] in ("done", "idle") else s["state"]   # waits for you
+            out.append({"n": s["slot"], "st": st, "name": s["name"][:28], "u": int(s["unread"]),
+                        "rid": p.get("rid", ""), "w": int(bool(p.get("waiting"))), "tool": p.get("tool", ""),
+                        "sum": p.get("summary", "")[:each], "msg": (s.get("blocked") or s["last_msg"])[:each],
+                        "p": s["prompt"][:plen]})
+            if p.get("waiting") and p.get("q"):
+                out[-1]["q"] = p["q"]           # the choices: the keypad shows them on keys 1-4
+        st = {"t": "state", "s": out}
+        # 16 sessions of Chinese text can pass the keypad's 24 KB line buffer: shorten until the line fits in 20 KB
+        if each <= 60 or len(json.dumps(st, ensure_ascii=False, separators=(",", ":")).encode()) <= LINE_MAX:
+            return st
+        each, plen = each * 3 // 4, max(40, plen * 3 // 4)
 
 
 class Serial:

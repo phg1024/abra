@@ -2,6 +2,8 @@
 # Build (and optionally flash) the keypad firmware. Setup once: see firmware/README.md.
 #   sh firmware/build.sh pico                       compile for the Raspberry Pi Pico
 #   sh firmware/build.sh v2 [flash]                  the v2 main board (RP2350A), same flash steps
+#   TOUCH=1 sh firmware/build.sh v2 [flash]          v2 with the screen's touch rewired onto J2.8 / J2.10
+#                                                   (docs/v2-touch-rewire.png): only after that rewiring
 #   sh firmware/build.sh pico flash                 compile and flash: copies the .uf2 to the RPI-RP2 drive if the
 #                                                   Pico is in BOOTSEL mode, else resets it over its USB port
 #   sh firmware/build.sh nano [/dev/cu.usbmodemX]   Nano ESP32: compile, and with a port upload over DFU
@@ -26,8 +28,10 @@ case $BOARD in
   v2)
     # v2 main board (RP2350A): same firmware, BOARD_V2 picks its pins, matrix and screen
     FQBN="rp2040:rp2040:generic_rp2350:variantchip=RP2350A,flash=16777216_0,freq=150"
-    arduino-cli compile --fqbn "$FQBN" --build-property "compiler.cpp.extra_flags=-DBOARD_V2" \
-      --build-property "compiler.c.extra_flags=-DBOARD_V2" \
+    DEFS="-DBOARD_V2"
+    [ "${TOUCH:-0}" = 1 ] && DEFS="$DEFS -DV2_TOUCH" && echo "building with the rewired touch (V2_TOUCH)"
+    arduino-cli compile --fqbn "$FQBN" --build-property "compiler.cpp.extra_flags=$DEFS" \
+      --build-property "compiler.c.extra_flags=$DEFS" \
       --output-dir build-v2 agentkeypad
     [ "$2" = flash ] || exit 0
     VOL=$(ls -d /Volumes/RP2350 2>/dev/null | head -1)
