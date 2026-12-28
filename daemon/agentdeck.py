@@ -208,34 +208,48 @@ def seed_from_desktop():
     found = sorted(found, key=lambda f: f[0], reverse=True)[:SEED_N]   # most recent first get the free slots
     keep = {cli for _, cli, _ in found}
     with lock:
-        # the app's summary of a finished turn says whether it waits for the user (user, 2026-11-29: Book Writer
-        # asked for a decision but showed idle). A hook-driven session that is done takes it too, once the app has
-        # written it for that turn; its next hook clears it.
         for sid, x in sessions.items():
             d = by_cli.get(sid)
-            if d and not x.get("seeded") and x["state"] in ("done", "idle") and not x["pending"]:
+            if not d:
+                continue
+            # read in the app: it focused this session after the turn ended, and not just because the keypad opened
+            # it there (open_in_app) a moment before
+            seen_at = (d.get("lastFocusedAt") or 0) / 1000
+            if seen_at > x["since"] + 1 and seen_at > x.get("opened_by_keypad", 0) + 10:
+                step(x, "seen")
+            # the app's summary of a finished turn says whether it waits for the user (user, 2026-11-29: Book Writer
+            # asked for a decision but showed idle). A hook-driven session takes it once the app has written it for
+            # that turn; its next hook moves it on.
+            if not x.get("seeded") and not x["pending"] and x["phase"] in (IDLE, DONE_UNREAD, DONE_READ):
                 v = turn_summary(d)
-                if v and (d.get("lastTurnEdgeAt") or 0) / 1000 >= x["since"] - 5:
-                    x["blocked"] = v["msg"] if v["state"] == "ask" else None
+                if v and v["state"] == "ask" and (d.get("lastTurnEdgeAt") or 0) / 1000 >= x["since"] - 5:
+                    x["blocked"] = v["msg"]
+                    step(x, "asked")
         for sid in [k for k, x in sessions.items() if x.get("seeded") and k not in keep and not x["pending"]]:
             sessions.pop(sid)
         for active, cli, d in found:
             s = sessions.get(cli)
             if s is not None and not s.get("seeded"):
                 continue                                         # it has sent hooks: those are the truth
-            v = turn_summary(d) or {"state": "done" if d.get("lastTurnReport") else "idle",
-                                    "msg": (d.get("lastTurnReport") or "").replace(" \u23ce ", "\n")}
             if s is None:
-                s = sessions[cli] = {"id": cli, "slot": free_slot(), "state": "idle", "since": active,
-                                     "pending": None, "prompt": "", "last_msg": "", "unread": False,
+                s = sessions[cli] = {"id": cli, "slot": free_slot(), "phase": IDLE, "since": active,
+                                     "pending": None, "prompt": "", "last_msg": "", "blocked": None,
                                      "host_id": d.get("sessionId", ""), "entrypoint": "claude-desktop",
                                      "cwd": d.get("cwd", ""), "seeded": True}
             s["last_seen"] = time.time()      # listed now: not stale
-            s["state"] = "idle" if v["state"] == "idle" else "done"
-            s["blocked"] = v["msg"] if v["state"] == "ask" else None
+            s["active"] = active
+            turn = d.get("lastTurnEdgeAt") or 0
+            if s.get("turn") == turn and s.get("summary_for") == d.get("postTurnSummaryFor"):
+                continue                       # the same turn as last time: its phase stands (seen stays seen)
+            s["turn"], s["summary_for"] = turn, d.get("postTurnSummaryFor")
+            v = turn_summary(d) or {"state": "done" if d.get("lastTurnReport") else "idle",
+                                    "msg": (d.get("lastTurnReport") or "").replace(" \u23ce ", "\n")}
             s["last_msg"] = v["msg"][:2000]
+            s["blocked"] = v["msg"] if v["state"] == "ask" else None
             # done and not looked at since: the app focused it last before the turn ended
-            s["unread"] = v["state"] != "idle" and (d.get("lastFocusedAt") or 0) < (d.get("lastTurnEdgeAt") or 0)
+            read = (d.get("lastFocusedAt") or 0) >= turn
+            ph = ASKED if v["state"] == "ask" else IDLE if v["state"] == "idle" else DONE_READ if read else DONE_UNREAD
+            set_phase(s, ph, turn / 1000 or active)
 
 
 def free_slot():
@@ -249,14 +263,13 @@ def touch(ev):
     env = ev.get("_env") or {}
     s = sessions.get(sid)
     if s is None:
-        s = sessions[sid] = {"id": sid, "slot": None, "state": "idle", "since": time.time(), "pending": None,
-                             "prompt": "", "last_msg": "", "unread": False,
+        s = sessions[sid] = {"id": sid, "slot": None, "phase": IDLE, "since": time.time(), "pending": None,
+                             "prompt": "", "last_msg": "",
                              "host_id": env.get("CLAUDE_CODE_HOST_SESSION_ID", ""),
                              "entrypoint": env.get("CLAUDE_CODE_ENTRYPOINT", ""), "cwd": ev.get("cwd", ""),
                              "agent": ev.get("_agent") or "claude"}
-    s["last_seen"] = time.time()
+    s["last_seen"] = s["active"] = time.time()
     s["seeded"] = False
-    s["blocked"] = None
     if s["slot"] is None:
         s["slot"] = free_slot()      # None when all SLOTS are taken: shown on the console only
     if ev.get("cwd"):
@@ -264,9 +277,64 @@ def touch(ev):
     return s
 
 
-def set_state(s, st):
-    if s["state"] != st:
-        s["state"], s["since"] = st, time.time()
+# ---------- session state machine (user, 12-28) ----------
+# Every session is in exactly one phase. Events (hooks, the keypad, the desktop app's files, timeouts) move it only
+# through TRANSITIONS; an event a phase has no entry for changes nothing. The keypad's order and colours come from
+# the phase alone (RANK, VIEW). docs/session-states.md has the diagram.
+IDLE, WORKING = "idle", "working"                       # nothing yet / interrupted; a turn running
+WAIT_KEYPAD, WAIT_APP, ASKED = "wait_keypad", "wait_app", "asked"   # a request the keypad holds; one in the app's
+#                                                        dialog (not held, handed back, a terminal); asked in words
+ERROR, ERROR_SEEN = "error", "error_seen"
+DONE_UNREAD, DONE_READ = "done_unread", "done_read"
+ANY = "*"
+TRANSITIONS = {
+    "started":      {ANY: IDLE},                         # SessionStart
+    "prompt":       {ANY: WORKING},                      # UserPromptSubmit
+    "tool":         {ANY: WORKING},                      # Pre/PostToolUse, SubagentStart: it is running (a dialog
+    #                                                      answered elsewhere ends here too)
+    "request_held": {ANY: WAIT_KEYPAD},                  # a permission or question the keypad can answer
+    "request_app":  {ANY: WAIT_APP},                     # one only the app can answer
+    "dialog_shown": {IDLE: WAIT_APP, WORKING: WAIT_APP, DONE_UNREAD: WAIT_APP, DONE_READ: WAIT_APP},
+    "handed_back":  {WAIT_KEYPAD: WAIT_APP},             # no key within the wait, or "answer it in the app"
+    "answered":     {WAIT_KEYPAD: WORKING, WAIT_APP: WORKING},
+    "reply":        {ANY: DONE_UNREAD},                  # Stop
+    "went_quiet":   {WORKING: DONE_UNREAD},              # idle_prompt with no Stop seen
+    "asked":        {IDLE: ASKED, DONE_UNREAD: ASKED, DONE_READ: ASKED},   # the app's summary: waits for you
+    "failed":       {ANY: ERROR},                        # StopFailure
+    "interrupted":  {ANY: IDLE},                         # Codex: the turn was stopped
+    "seen":         {DONE_UNREAD: DONE_READ, ERROR: ERROR_SEEN},   # looked at on the keypad or in the app
+}
+# keypad order (user, 12-28): what waits for you first (oldest first), then errors, new results, read results,
+# running, idle; inside those, the most recently active first
+RANK = {WAIT_KEYPAD: 0, WAIT_APP: 1, ASKED: 1, ERROR: 2, DONE_UNREAD: 3, DONE_READ: 4, ERROR_SEEN: 4,
+        WORKING: 5, IDLE: 6}
+# what the keypad and the app are told: (state, unread); every waiting phase is "perm" (amber)
+VIEW = {IDLE: ("idle", False), WORKING: ("work", False), WAIT_KEYPAD: ("perm", False), WAIT_APP: ("perm", False),
+        ASKED: ("perm", False), ERROR: ("err", True), ERROR_SEEN: ("err", False), DONE_UNREAD: ("done", True),
+        DONE_READ: ("done", False)}
+
+
+def step(s, event):
+    """Apply one event to a session (lock held). True when its phase changed."""
+    t = TRANSITIONS[event]
+    to = t.get(s["phase"], t.get(ANY))
+    if to is None or to == s["phase"] and event not in ("reply", "failed", "request_held", "request_app"):
+        return False
+    if s["phase"] == ASKED and to != ASKED:
+        s["blocked"] = None
+    s["phase"], s["since"] = to, time.time()
+    return True
+
+
+def set_phase(s, ph, since=None):
+    """A session's phase as read from the desktop app's files (one that has sent no hooks yet)."""
+    if s["phase"] != ph:
+        s["phase"], s["since"] = ph, since or time.time()
+
+
+def priority(s):
+    r = RANK[s["phase"]]
+    return (r, s["since"] if r <= 1 else -s.get("active", 0), s["slot"])
 
 
 def release(s, decision=None):
@@ -388,15 +456,16 @@ def handle_event(ev):
             s["pending"] = {"rid": secrets.token_hex(4), "tool": "AskUserQuestion", "kind": "ask", "q": q, "input": inp,
                             "summary": "\n".join(x["q"] for x in (q or {}).get("qs", []))[:400],
                             "at": time.time(), "event": threading.Event(), "decision": None, "waiting": ok_to_wait}
-            set_state(s, "perm")
+            step(s, "request_held" if ok_to_wait else "request_app")
             p = s["pending"]
         elif name in ("UserPromptSubmit", "PreToolUse", "PostToolUse", "PostToolUseFailure", "SubagentStart"):
             if name == "UserPromptSubmit" and not s["prompt"]:
                 s["prompt"] = (ev.get("prompt") or "").strip().splitlines()[0][:40] if ev.get("prompt") else ""
-            if name != "PreToolUse" or not s["pending"]:
+            if name == "PreToolUse" and s["pending"]:
+                pass                     # another tool while a request waits: still waiting
+            else:
                 release(s)               # the dialog was answered elsewhere: stop waiting
-            s["unread"] = False
-            set_state(s, "work")
+                step(s, "prompt" if name == "UserPromptSubmit" else "tool")
         elif name == "PermissionRequest":
             release(s)
             # a question or a plan has its own dialog (AskUserQuestion is answered through PreToolUse): not here
@@ -409,39 +478,39 @@ def handle_event(ev):
                             "summary": summarize(ev.get("tool_name"), ev.get("tool_input")),
                             "at": time.time(), "event": threading.Event(), "decision": None, "waiting": ok_to_wait,
                             "wait": CODEX_WAIT_S if codex else WAIT_S}
-            set_state(s, "perm")
+            step(s, "request_held" if ok_to_wait else "request_app")
             p = s["pending"]
         elif name == "Interrupt":        # Codex: the user stopped the turn
             release(s)
-            set_state(s, "idle")
+            step(s, "interrupted")
         elif name == "Notification":
             nt = ev.get("notification_type", "")
             if nt == "permission_prompt":
-                set_state(s, "perm")
-            elif nt == "idle_prompt" and s["state"] != "perm":
-                set_state(s, "done" if s["unread"] else "idle")
+                step(s, "dialog_shown")
+            elif nt == "idle_prompt":
+                step(s, "went_quiet")
         elif name == "Stop":
             release(s)
             s["last_msg"] = (ev.get("last_assistant_message") or "")[:2000]
-            s["unread"] = True
-            set_state(s, "done")
+            step(s, "reply")
         elif name == "StopFailure":
             release(s)
             s["last_msg"] = (ev.get("last_assistant_message") or ev.get("error") or "")[:2000]
-            set_state(s, "err")
+            step(s, "failed")
         elif name == "SessionStart":
-            set_state(s, "idle")
+            step(s, "started")
         if name != "PermissionRequest" and not (name == "PreToolUse" and ev.get("_ask")):
             return None
     if not p["waiting"]:
         return None
     p["event"].wait(p.get("wait", WAIT_S))
     with lock:
-        if s.get("pending") is p:
+        mine = s.get("pending") is p
+        if mine:
             s["pending"] = None
         out = answer_output(p)
-        if out:
-            set_state(s, "work")
+        if mine:                         # still this request: answered on the keypad, or back to the app's dialog
+            step(s, "answered" if out else "handed_back")
         return out
 
 
@@ -452,9 +521,7 @@ def handle_key(k):
             return {"ok": False, "error": "no such session"}
         act = k.get("action")
         if act == "seen":
-            s["unread"] = False
-            if s["state"] == "done":
-                set_state(s, "idle")
+            step(s, "seen")
             return {"ok": True}
         p = s.get("pending")
         if act in ("approve", "deny"):
@@ -490,9 +557,10 @@ def snapshot():
         out = []
         for s in sessions.values():
             p = s["pending"]
-            out.append({"id": s["id"], "slot": s["slot"], "state": s["state"], "since": s["since"],
-                        "name": session_name(s), "agent": s.get("agent", "claude"),
-                        "cwd": s["cwd"], "prompt": s["prompt"], "last_msg": s["last_msg"], "unread": s["unread"],
+            state, unread = VIEW[s["phase"]]
+            out.append({"id": s["id"], "slot": s["slot"], "state": state, "phase": s["phase"], "since": s["since"],
+                        "active": s.get("active", 0), "name": session_name(s), "agent": s.get("agent", "claude"),
+                        "cwd": s["cwd"], "prompt": s["prompt"], "last_msg": s["last_msg"], "unread": unread,
                         "entrypoint": s["entrypoint"], "blocked": s.get("blocked"),
                         "pending": {k: p.get(k) for k in ("rid", "tool", "summary", "at", "waiting", "q")} if p else None})
     out.sort(key=lambda x: (x["slot"] is None, x["slot"] or 0))
@@ -634,23 +702,11 @@ def set_look(change):
     return new
 
 
-def priority(s):
-    """Keypad order (user, 2026-11-24: keys follow what needs you most): waiting for an answer first (oldest first),
-    then asking in the app, errors, new results, working, read results, idle; ties by slot."""
-    p = s["pending"] or {}
-    if s["state"] == "perm":
-        return (0 if p.get("waiting") else 1, s["since"], s["slot"])
-    if s.get("blocked") and s["state"] in ("done", "idle"):      # waits for your decision in the app
-        return (1, s["since"], s["slot"])
-    rank = {"err": 2, "work": 4, "idle": 6}.get(s["state"], 3 if s["unread"] else 5)
-    return (rank, 0, s["slot"])
-
-
 def keypad_state():
     """What the keypad shows: up to SLOTS sessions in priority order (key k = the k-th), short fields (the keypad
     parses this on a small heap). "n" is the session's slot, its id on the keypad."""
     out = []
-    shown = sorted((x for x in snapshot()["sessions"] if x["slot"] is not None), key=priority)
+    shown = sorted((x for x in snapshot()["sessions"] if x["slot"] is not None), key=priority)   # by phase
     # the keypad scrolls long text, but its serial line buffer is 24 KB and its heap small: the sessions share
     # TEXT_BUDGET characters (a Chinese one is 3 bytes), each getting between 160 and 900
     each = max(160, min(900, TEXT_BUDGET // max(1, len(shown))))
@@ -659,8 +715,7 @@ def keypad_state():
         out = []
         for s in shown:
             p = s["pending"] or {}
-            st = "perm" if s.get("blocked") and s["state"] in ("done", "idle") else s["state"]   # waits for you
-            out.append({"n": s["slot"], "st": st, "name": s["name"][:28], "u": int(s["unread"]),
+            out.append({"n": s["slot"], "st": s["state"], "name": s["name"][:28], "u": int(s["unread"]),
                         "rid": p.get("rid", ""), "w": int(bool(p.get("waiting"))), "tool": p.get("tool", ""),
                         "sum": p.get("summary", "")[:each], "msg": (s.get("blocked") or s["last_msg"])[:each],
                         "p": s["prompt"][:plen]})
@@ -725,6 +780,7 @@ def open_in_app(s):
         url = f"claude://claude.ai/epitaxy/{s['host_id']}"
     else:
         return False
+    s["opened_by_keypad"] = time.time()      # the app's focus that follows is ours, not the user reading it there
     subprocess.Popen(["/usr/bin/open", url], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     return True
 

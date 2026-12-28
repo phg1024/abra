@@ -45,7 +45,7 @@ LGFX_Sprite canvas(&lcd);
 bool useCanvas = false;
 #endif
 
-static const char *FW = "0.64";
+static const char *FW = "0.65";
 
 // Watchdog (RP2040): if loop() stops for WDT_MS the chip reboots by itself. Before each step loop() writes a
 // breadcrumb into a watchdog scratch register, which survives that reboot; hello then reports where it stopped.
@@ -241,6 +241,7 @@ String prFor;                     // "n/rid" pr was read from
 int qi = 0, hi = 0;               // the question shown; the knob's choice in it
 uint8_t picks[MAXQ];              // the choices made, a bit per option
 bool zoomed = false;              // v2: one session full screen (else the overview of all)
+int zoomKey = 0;                  // v2: the key that shows it; that key again goes back, even if the order moved
 // v2 touch (12-28): what a tap at a spot means, written down while a page is drawn
 enum { HIT_SLOT, HIT_Q, HIT_OPT };
 struct Hit {
@@ -719,6 +720,7 @@ void moveSel(int dir) {
   sel = slots[idx].n;
 #if defined(BOARD_V2)
   page = idx / 8;
+  if (zoomed) zoomKey = keyNum(sel);   // full screen moved to another session: its key is the back key now
 #endif
   noteShown();
   userPicked();
@@ -853,13 +855,15 @@ void doAction(const String &a) {
   if (optActive() && optAction(a)) return;
 #if defined(BOARD_V2)
   if (macOnline() && a.startsWith("slot")) {   // a session key: that session full screen; the same key again: all
-    Slot *k = keySlot(a.substring(4).toInt());
+    int kn = a.substring(4).toInt();
+    Slot *k = keySlot(kn);
     if (k) {
-      if (zoomed && sel == k->n) {
+      if (zoomed && (sel == k->n || kn == zoomKey)) {
         zoomed = false;
       } else {
         sel = k->n;
         zoomed = true;
+        zoomKey = kn;
       }
       noteShown();
       userPicked();
@@ -1215,6 +1219,7 @@ void handleEvents() {
       if (macOnline() && !optActive()) {
         if (slotByN(sel)) {
           zoomed = !zoomed;
+          zoomKey = keyNum(sel);
           scrollY = 0;
           noteShown();
           userPicked();
@@ -2857,6 +2862,27 @@ void loop() {
   readSerial();             // first: it moves lastFromMac, which must never be later than `now`
   uint32_t now = millis();  // (unsigned now - lastFromMac would wrap and look like a silent Mac)
 
+#if defined(BOARD_V2)
+  // a session looked at full screen for 1.5 s or more, then left (back to the overview, another session, an
+  // answer): the Mac marks it seen and it moves back in the order (user, 12-28)
+  {
+    static int shownN = 0;
+    static uint32_t shownSince = 0;
+    int cur = zoomed && !optActive() && macReady ? sel : 0;
+    if (cur != shownN) {
+      if (shownN && millis() - shownSince >= 1500 && slotByN(shownN)) {
+        JsonDocument d;
+        d["t"] = "act";
+        d["a"] = "seen";
+        d["slot"] = shownN;
+        sendJson(d);
+      }
+      shownN = cur;
+      shownSince = millis();
+    }
+    if (zoomed && cur) zoomKey = zoomKey ? zoomKey : keyNum(sel);
+  }
+#endif
   if (focusAt && millis() - focusAt >= FOCUS_MS) {   // the hand-picked session, open in the app too
     focusAt = 0;
     if (macReady && slotByN(sel)) {

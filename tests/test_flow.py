@@ -200,7 +200,8 @@ try:
     hook(ev("Stop", last_assistant_message="done, all green"))
     check("stop -> done + unread", session()["state"] == "done" and session()["unread"])
     api("POST", "/key", {"action": "seen", "session": "s1"})
-    check("seen -> idle", session()["state"] == "idle")
+    check("seen -> done, read", session()["state"] == "done" and not session()["unread"]
+          and session()["phase"] == "done_read", session()["phase"])
     hook(ev("StopFailure", error="rate_limit", last_assistant_message="API Error: Rate limit reached"))
     check("stop failure -> err", session()["state"] == "err")
     hook(ev("SessionEnd"))
