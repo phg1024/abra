@@ -45,7 +45,7 @@ LGFX_Sprite canvas(&lcd);
 bool useCanvas = false;
 #endif
 
-static const char *FW = "0.66";
+static const char *FW = "0.68";
 
 // Watchdog (RP2040): if loop() stops for WDT_MS the chip reboots by itself. Before each step loop() writes a
 // breadcrumb into a watchdog scratch register, which survives that reboot; hello then reports where it stopped.
@@ -128,10 +128,11 @@ static const uint32_t MAC_QUIET_MS = 3000;
 // change; until then these defaults hold, the choices made on the keypad so far. Brightness is per key (FastLED's
 // own stays at 255): the selected session's key, the other session keys, every other key (and the self test).
 struct LedCfg {
-  CRGB perm = CRGB(255, 90, 0), work = CRGB(0, 70, 255), done = CRGB(0, 220, 40), read = CRGB(0, 60, 12),
-       err = CRGB(255, 0, 0), idle = CRGB(18, 18, 18);
+  // 12-28: the light language's values (docs/visual-language.md), the daemon's DEFAULT_LOOK; were v1's
+  CRGB perm = CRGB(255, 150, 0), work = CRGB(0, 110, 255), done = CRGB(140, 40, 255), read = CRGB(30, 8, 60),
+       err = CRGB(255, 50, 0), idle = CRGB(18, 18, 18);
   CRGB approve = CRGB(40, 200, 75), deny = CRGB(220, 45, 40), talk = CRGB(40, 0, 60), talkOn = CRGB(170, 0, 255),
-       enter = CRGB(10, 10, 14), enterOn = CRGB(200, 200, 200), other = CRGB(10, 10, 14), offline = CRGB(40, 0, 60),
+       enter = CRGB(3, 37, 48), enterOn = CRGB(0, 182, 203), other = CRGB(10, 10, 14), offline = CRGB(40, 0, 60),
        esc = CRGB(150, 150, 150), bksp = CRGB(255, 0, 110);   // v2's Esc (white) and 删除 (rose) keys (user, 12-27)
   uint8_t lvSel = 128, lvSlot = 25, lvKey = 160;
   uint16_t idleMin = 15;   // idle mode after this many minutes untouched, 0 = never
@@ -275,6 +276,7 @@ Prompt *promptFor(const Slot *s) {
     JsonDocument d;
     if (!deserializeJson(d, s->q)) {
       pr.perm = d["k"] == "perm";
+      if (pr.perm) hi = -1;   // 12-28 (user): nothing highlighted, so Return or the knob alone can't allow it
       for (JsonObject o : d["qs"].as<JsonArray>()) {
         if (pr.nq >= MAXQ) break;
         PQ &q = pr.q[pr.nq];
@@ -407,7 +409,7 @@ int localKeyFor(const String &a) {
 }
 
 String pressAction = "nextperm";   // knob short press: next session waiting for approval (user)
-String holdAction = "interrupt";   // knob held for HOLD_MS (user: long press = 打断)
+String holdAction = "nextpage";    // knob held for HOLD_MS: the next page of sessions (user 12-28; was 打断, never built)
 static const uint32_t HOLD_MS = 600;
 
 int sel = 0;                 // selected slot number, 0 = none
@@ -657,7 +659,7 @@ void onLine(const String &line) {
       parseCustom(keymap[i], custKey[i]);
     }
     pressAction = (const char *)(d["press"] | "nextperm");
-    holdAction = (const char *)(d["hold"] | "interrupt");
+    holdAction = (const char *)(d["hold"] | "nextpage");
     macReady = true;
     updateHidKeys();
     dirty = true;
@@ -773,6 +775,7 @@ void optSend(bool pass) {
 // confirm the question shown: on to the next one still unanswered, or send them all
 void optConfirm() {
   PQ &q = pr.q[qi];
+  if (!picks[qi] && hi < 0) return setToast(pr.perm ? "Pick one first: 1-3, or Approve / Deny" : "Pick one first");
   if (!picks[qi] && hi < q.nopt) picks[qi] = 1 << hi;    // nothing chosen yet: the knob's choice
   if (!picks[qi]) return optSend(true);                   // the knob on "answer in Claude Code"
   for (int k = 1; k < pr.nq; k++) {
@@ -833,7 +836,8 @@ bool optAction(const String &a) {
     return true;
   }
   if (a == "knob") {
-    if (hi >= q.nopt) optSend(true);
+    if (hi < 0) setToast("Turn the knob to a choice first");   // a permission request: nothing chosen yet
+    else if (hi >= q.nopt) optSend(true);
     else if (q.multi) optChoose(hi);
     else {
       picks[qi] = 1 << hi;
@@ -873,6 +877,18 @@ void doAction(const String &a) {
   }
 #endif
   if (a == "nextperm") return nextWaiting();
+#if defined(BOARD_V2)
+  if (a == "nextpage") {               // the knob held (12-28): the next eight sessions, round to the first
+    if (npages() < 2) return setToast("Only one page");
+    page = (page + 1) % npages();
+    zoomed = false;
+    sel = slotAt(page * 8 + 1) ? slotAt(page * 8 + 1)->n : sel;
+    noteShown();
+    userPicked();
+    dirty = true;
+    return;
+  }
+#endif
   if (a == "next") return moveSel(1);
   if (a == "prev") return moveSel(-1);
   if (a.startsWith("slot")) {          // slotK: the K-th session in the Mac's priority order
@@ -1254,7 +1270,7 @@ void knobTurns() {
 #if defined(BOARD_V2)
     if (optActive()) {                 // choices: the knob moves between them
       int n = optCount(pr.q[qi]);
-      hi = ((hi + (steps > 0 ? 1 : -1)) % n + n) % n;
+      hi = hi < 0 ? (steps > 0 ? 0 : n - 1) : ((hi + (steps > 0 ? 1 : -1)) % n + n) % n;
       dirty = true;
       return;
     }
@@ -1314,13 +1330,14 @@ bool optLed(const String &a, CRGB &c) {
     if (k < 0 || k >= optCount(q)) return false;
     bool on = k < q.nopt && (picks[qi] >> k & 1);
     c = CRGB(k < q.nopt ? OPTC[k % 4] : OPT_OTHER);
-    c.nscale8_video(on || k == hi ? cfg.lvSel : cfg.lvKey);
+    if (!(on || k == hi)) c.nscale8_video(cfg.lvKey / 2);   // the chosen / knob's one full, the rest dimmer (12-28: was
+                                                            // lvSel 128 for the chosen, under lvKey 160 for the rest)
     return true;
   }
   if (a == "approve") c = cfg.approve;
   else if (a == "deny") c = cfg.deny;
   else if (a == "enter") c = cfg.enterOn;
-  else if (a == "esc") c = cfg.other;
+  else if (a == "esc") c = cfg.esc;
   else return false;
   c.nscale8_video(cfg.lvKey);
   return true;
@@ -1379,7 +1396,7 @@ void showLeds() {
       // white), dim, full while held
       bool on = localHeld[i];
       if (a.startsWith("slot")) c = cfg.work;
-      else if (a == "talk") c = on ? cfg.talkOn : talkRest(now);
+      else if (a == "talk") c = on && micOn() ? cfg.talkOn : talkRest(now);
       else if (a == "approve") c = cfg.approve;
       else if (a == "deny") c = cfg.deny;
       else if (a == "esc") c = cfg.esc;
@@ -1388,7 +1405,7 @@ void showLeds() {
       else c = on ? cfg.enterOn : cfg.enter;   // Return
       if (cfg.hasOwn[i] && a != "talk" && !a.startsWith("slot")) c = cfg.own[i];
       if (!on) c.nscale8_video(cfg.lvKey);   // the other keys' level with the Mac
-      if (a == "talk" && !on) c = talkRest(now);
+      if (a == "talk" && !(on && micOn())) c = talkRest(now);
     } else if (!online) {
       c = (i == 0 && (now / 1000) % 2) ? cfg.offline : CRGB::Black;  // slow blink: no Mac
       c.nscale8_video(cfg.lvKey);
@@ -1405,19 +1422,19 @@ void showLeds() {
       if (a == "next" || a == "prev") c = stateColor(cur, now);
       else if (a == "approve") c = (cur && cur->waiting) ? cfg.approve : CRGB::Black;
       else if (a == "deny") c = (cur && cur->waiting) ? cfg.deny : CRGB::Black;
-      else if (a == "talk") c = talking ? cfg.talkOn : talkRest(now);  // talkOn while the microphone is open
+      else if (a == "talk") c = talking && micOn() ? cfg.talkOn : talkRest(now);  // talkOn while held; dim with the mic off
       else if (a == "enter") c = entering ? cfg.enterOn : cfg.enter;
       else if (a == "esc") c = cfg.esc;
       else if (a == "backspace") c = cfg.bksp;
       else if (a == "seen") c = cfg.other;
       else if (custKey[i].key) c = localHeld[i] ? cfg.enterOn : cfg.other;
-      bool full = localHeld[i] || (a == "enter" && entering);
+      bool full = localHeld[i] || (a == "enter" && entering) || (a == "talk" && talking && micOn());   // held: 100%
       if (cfg.hasOwn[i] && a != "talk") {
         c = cfg.own[i];      // its own colour; approve / deny only while the selected session waits, as before
         if ((a == "approve" || a == "deny") && !(cur && cur->waiting)) c = CRGB::Black;
       }
       if (!full || !cfg.hasOwn[i]) c.nscale8_video(cfg.lvKey);
-      if (a == "talk" && !talking) c = talkRest(now);    // its own level
+      if (a == "talk" && !(talking && micOn())) c = talkRest(now);    // its own level
     }
     c.nscale8(cfg.trim[i]);
     if (LED_FOR_KEY[i] < NLEDS) leds[LED_FOR_KEY[i]] = c;
@@ -2655,6 +2672,10 @@ void checkTouchV2() {
 // library's own capture is not used: its DMA interrupt handler does not check its channel, and FastLED shares
 // DMA_IRQ_0, so every LED refresh would cut its buffers short. This way there is no interrupt at all.
 // The mic switch is the mute: off sends silence (the stream keeps running, so apps don't lose the device).
+// 12-28 (user: "safer"): off also stops the microphone's clock, so it sleeps and makes no data at all, and no level
+// is measured or reported. The clock also stops while no app has the stream open. The pin goes back to the PIO
+// (which never stops, so the stream keeps its timing) when both are on; the first MIC_WAKE_MS after that are
+// silence while the microphone wakes. The next board is to cut the mic's power with the switch itself.
 #include <USB.h>
 #include <PDM.h>
 #include "rp2040/pdm.pio.h"
@@ -2675,6 +2696,8 @@ static int micDma = -1;
 static volatile uint32_t micRd = 0;
 static TPDMFilter_InitStruct micF;
 static PIOProgram micPgm(&pdm_pio_program);
+static PIO micPio = nullptr;
+static const uint32_t MIC_WAKE_MS = 50;           // LMD3526B261: data valid within this after the clock starts
 static uint8_t umicEp = 0, umicStr = 0;
 
 static uint32_t micWr() { return ((uint32_t)dma_hw->ch[micDma].write_addr - (uint32_t)micRaw) & 4095; }
@@ -2703,17 +2726,36 @@ void micPump() {
   static bool was = false;
   if (micDma < 0) return;
   bool live = micLive;
+  bool on = micOn();
+  static bool clocked = false;                       // usbMicBegin leaves the pin low
+  static uint32_t wokeAt = 0;
+  if ((on && live) != clocked) {                     // clocked only while the switch is on and an app listens
+    if (on && live) {                                        // back on: the PIO drives the clock again
+      pio_gpio_init(micPio, MIC_CLK);
+      wokeAt = millis() | 1;
+    } else {                                         // off: the clock pin low, the microphone sleeps
+      gpio_init(MIC_CLK);
+      gpio_set_dir(MIC_CLK, GPIO_OUT);
+      gpio_put(MIC_CLK, 0);
+    }
+    clocked = on && live;
+  }
   if (!live || !was) { micRd = micWr() / MIC_BB * MIC_BB; was = live; return; }   // idle, or just opened
   uint32_t t0 = time_us_32();
   uint32_t rd = micRd, avail = (micWr() - rd) & 4095, drops = 0;
   if (avail > 2048) { rd = ((micWr() - 768) & 4095) / MIC_BB * MIC_BB; avail = (micWr() - rd) & 4095; drops = 1; }
-  bool on = micOn();
+  bool waking = on && wokeAt && millis() - wokeAt < MIC_WAKE_MS;   // still waking: filtered (to settle), sent as silence
+  if (!waking) wokeAt = 0;
   uint64_t sq = 0; uint32_t sqn = 0;
   while (avail >= MIC_BB && pcmW - pcmR <= PCM_N - MIC_BLK) {
     int16_t *o = micPcm + pcmW % PCM_N;              // MIC_BLK divides PCM_N: a block never wraps
-    Open_PDM_Filter_64(micRaw + rd, o, 1, &micF);   // keeps the filter state running even while muted
-    sq += (int32_t)o[0] * o[0] + (int32_t)o[1] * o[1]; sqn += 2;
-    if (!on) o[0] = o[1] = 0;
+    if (on) {
+      Open_PDM_Filter_64(micRaw + rd, o, 1, &micF);
+      if (waking) o[0] = o[1] = 0;                   // the filter settles on the new data, no click goes out
+      else { sq += (int32_t)o[0] * o[0] + (int32_t)o[1] * o[1]; sqn += 2; }   // the level: only while the mic is on
+    } else {
+      o[0] = o[1] = 0;                               // off: nothing is filtered or measured
+    }
     __dmb();
     pcmW += MIC_BLK;
     rd = (rd + MIC_BB) & 4095; avail -= MIC_BB;
@@ -2730,7 +2772,11 @@ void usbMicBegin() {
   critical_section_init(&micCs);
   PIO pio; int sm, off;
   if (!micPgm.prepare(&pio, &sm, &off)) return;
+  micPio = pio;
   pdm_pio_program_init(pio, sm, off, MIC_CLK, MIC_DATA, (float)clock_get_hz(clk_sys) / MIC_RATE / MIC_DEC / 2);
+  gpio_init(MIC_CLK);                                     // no clock until micPump sees the switch on and an app
+  gpio_set_dir(MIC_CLK, GPIO_OUT);                        // listening (the PIO runs on, keeping the DMA's pace)
+  gpio_put(MIC_CLK, 0);
   micF.Fs = MIC_RATE; micF.MaxVolume = 1; micF.nSamples = MIC_BLK;
   micF.LP_HZ = MIC_RATE / 2; micF.HP_HZ = 10;
   micF.In_MicChannels = 1; micF.Out_MicChannels = 1; micF.Decimation = MIC_DEC; micF.filterGain = 16;

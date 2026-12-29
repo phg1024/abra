@@ -9,7 +9,13 @@ agentdeck daemon on the Mac (protocol: top of the sketch and of `daemon/agentdec
 key colours come from the daemon (`~/.config/agentdeck/keymap.json`, `look.json`, or the Abra app), so changing a
 key or a colour needs no reflash.
 
-The same sketch still builds for the v1 keypad (a Raspberry Pi Pico hand-wired build): `build.sh pico`.
+The knob: turning it moves the selection (on a session shown full screen it scrolls; on choices it moves between
+them; with no Mac it is a mouse wheel). A short press opens the selected session full screen, and closes it again;
+on choices it answers with the highlighted one. A long press (600 ms) shows the next page of sessions (firmware
+0.68).
+
+The same sketch still builds for the v1 keypad (a Raspberry Pi Pico hand-wired build) and for the first breadboard
+(Arduino Nano ESP32); see the targets below.
 
 ## Setup (once)
 
@@ -32,16 +38,26 @@ sh firmware/build.sh v2 flash                  # compile + flash (UF2 to the RP2
 sh install/install.sh                          # start the daemon again
 ```
 
-A new board has no firmware: short **JP1 (BOOT)** while plugging it in, an `RP2350` drive appears, then
-`build.sh v2 flash` copies the UF2 to it.
+A new board with empty flash shows up as an `RP2350` drive by itself. A board that has firmware but is not found
+over USB: short **JP1 (BOOT)** while plugging it in, and the `RP2350` drive appears. Then `build.sh v2 flash`
+copies the UF2 to it.
+
+All the targets of `build.sh`:
+
+| Command | Builds |
+|---|---|
+| `sh firmware/build.sh` or `sh firmware/build.sh pico [flash]` | v1, the Raspberry Pi Pico (the default). Flash: UF2 to the `RPI-RP2` drive (hold BOOTSEL while plugging it in), or over USB |
+| `sh firmware/build.sh v2 [flash]` | the v2 board |
+| `TOUCH=1 sh firmware/build.sh v2 [flash]` | the v2 board with the screen's touch: only for a board with the touch rewired onto J2.8 / J2.10 (`docs/v2-touch-rewire.png`) |
+| `sh firmware/build.sh nano [port]` | the Arduino Nano ESP32; with a port it uploads over DFU (uses `firmware/.venv`'s esptool and Homebrew's dfu-util) |
 
 ## Fonts
 
 The screen fonts are generated C headers (`cjk_*.h`) made with `tools/cjkfont.py` from Noto Sans SC (v2), and for v1
-Fusion Pixel 12, WenQuanYi Bitmap Song 16 and JetBrains Mono. Their licences are in `fonts-licences/` and
-`OFL-NotoSansSC.txt`.
+Fusion Pixel 12, WenQuanYi Bitmap Song 16 and JetBrains Mono. Their licences are in `agentkeypad/fonts-licences/`
+and `agentkeypad/OFL-NotoSansSC.txt`.
 
 ## Bring-up test
 
 `bringup-v2/` is a small sketch that only checks the hardware (supply, keys, knob, lights, microphone, sensor) and
-prints what it sees. See `docs/BUILD.md`.
+prints what it sees. Build and flash it with `sh firmware/bringup-v2/build.sh [flash]`. See `docs/BUILD.md`.

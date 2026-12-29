@@ -29,34 +29,46 @@ Cadabra), and the two share one thing: **the gold star**, which means "magic, fo
 The screen colours are the LED hues, a little lighter, because an LED under a clear cap looks lighter than the
 same numbers on a screen. Keep the pairs together: change one, change the other.
 
+The LED values on this page are the defaults in two places with the same numbers: the daemon's `DEFAULT_LOOK`
+(`daemon/agentdeck.py`) and the firmware's `LedCfg` (0.68, used until the Mac sends its look). Change both.
+
 ### The page
 
 | Name | Hex | Used for |
 |---|---|---|
 | Night | `#121016` | The page: screen background, app window, the logo's tile |
-| Card | `#1C1A22` | Cards, title bars, the app's header and form groups |
+| Card | `#1C1A22` | Cards, title bars, the app's header |
 | Raised | `#26232E` | A card on a card (a key on the app's board) |
 | Edge | `#2E2B36` | Lines, the edge of an idle card |
 | Screen | `#0B0E1C` | The logo's screen |
 | Text | `#FFFFFF` | Names, titles |
 | Body | `#C9C6D4` | Messages, descriptions |
 | Muted | `#8A8696` | Hints, labels |
-| Gold | `#F7C548` | The star, and nothing else: a session waiting for an answer |
+| Gold | `#F7C548` | The star (a session waiting for an answer); on the keypad's screen also the tool name or question header over a request (`S_TOOL`) |
 
 ### Keys and answers
 
 | Key | LED |
 |---|---|
-| 批准 approve | green 40 200 75 (only lit when the selected session waits) |
+| 批准 approve | green 40 200 75: always lit at half the key level while the Mac is connected; full while the selected session waits or while held; at the key level while choices are shown |
 | 拒绝 deny | red 220 45 40 (same) |
-| 说话 talk | violet 170 0 255, breathing 8–85%; full when held |
+| 说话 talk | violet 170 0 255, breathing 8–85%; 100% while held (firmware 0.68, with or without the Mac). With the mic switch off it stays dim (`talk`, 40 0 60), even while held |
 | 回车 enter | dim teal 3 37 48; cyan 0 182 203 when pressed |
-| Esc | white 150 150 150 |
+| Esc | white 150 150 150; still white while choices are shown |
 | 删除 backspace | rose 255 0 110 |
 | custom keys | "other" (10 10 14, nearly off), or the key's own colour (Abra app) |
 
 Answer choices (2 to 4 when an agent asks you to pick) use **blue `#3D8BFF`, teal `#2EC4A0`, amber `#FF9600`,
 violet `#A066FF`** for 1 to 4, on the screen and on keys 1 to 4. Teal appears only here.
+
+Unless choices are on the screen, approve and deny type Tab and Escape into the Mac (Escape stops a running Claude
+Code turn). While the selected session shows its choices, the keys answer them instead:
+
+- keys 1 to 4: the chosen one (or the one the knob highlights) at full brightness, the other choice keys at half
+  the key level (0.68);
+- for a permission request nothing is highlighted at first: Return or the knob's press alone only says "pick one
+  first", until a choice is picked with a number key or the knob is turned. Approve = allow once, Deny = deny;
+- Esc means "answer on the Mac": the question goes back to the app's own dialog.
 
 ### Text on a colour
 
@@ -75,16 +87,16 @@ At 64 px and up the five lit lights glow (a soft halo in their own colour, clipp
 does not shine), and from 128 px each has a small highlight. At 32 px and below: flat dots, no glow, no outline.
 
 The same logo everywhere: the app icon (on Apple's icon grid: 824 of 1024, centred, soft shadow), the Dock, the
-app's header, the web page, the favicon. The menu bar uses a template version: the screen's outline and six
-dots, black on clear, which macOS tints. Debossed on the case it is outlines only (`abra_mark` in
-`cad/v2-astra/build.py`), no colour.
+app's header, the web page, the favicon. The menu bar draws it in colour, with the sessions' states (see the Abra
+app below). Debossed on the case it is outlines only (`abra_mark` in `cad/v2-astra/build.py`), no colour.
 
 The source of truth is code: `docs/visual-language/make_assets.py` writes `logo.svg`, `logo-<n>.png`,
-`app-icon-1024.png`, the menu bar templates and `app/Abra/AppIcon.icns`; `AbraMark` in
-`app/Abra/Sources/Abra/Theme.swift` draws the same geometry in the app.
+`app-icon-1024.png`, the old menu bar templates (`menubar-template*.png`, no longer used by the app) and
+`app/Abra/AppIcon.icns`; `AbraMark` in `app/Abra/Sources/Abra/Theme.swift` draws the same geometry in the app, and
+`menuBarImage` in `AbraApp.swift` the menu bar icon.
 
 Before 12-27 the lights were v1's LED colours (orange, blue, green, red, grey, orange). Green and red are now
-approve and deny only, not states, so the logo changed with the LEDs.
+no longer states (they are approve and deny, and the screen's "Mac" sign), so the logo changed with the LEDs.
 
 ## Shapes and type
 
@@ -108,7 +120,9 @@ approve and deny only, not states, so the logo changed with the LEDs.
   A question's bar is amber, with the star.
 - **Answers**: one card per choice, the number in a small square in its key light's colour; the chosen one
   filled with that colour; the knob's choice ringed in white.
-- Nothing else is coloured. A message is Body on Night.
+- Besides these, only a few things are coloured: the tool name or question header over a request in Gold
+  (`S_TOOL`); the "Approve / Deny" hint on a waiting session in violet; links in blue (below); in the corner,
+  "Mac" in green or "no Mac" in violet. A message is Body on Night.
 
 ### Markdown in replies (firmware 0.61)
 
@@ -138,26 +152,31 @@ The keys show the same states as the screen, in the LED values above. The select
 the other session keys dimmer (Abra app → 颜色 → 亮度), and the room light scales them all. A session waiting for
 you always moves: amber blinking fast (0.3 s) when the keypad can answer it now, amber breathing slowly (2.4 s,
 15–100 %) when it has to be answered in the app (asked in words, handed back after the wait, a terminal session).
-The talk key breathes violet. A key can have its own colour (Abra app → 键位), which wins over its function's colour, but a session
-key always shows its session's state.
+The talk key breathes violet. A key can have its own colour (Abra app → 键位), which wins over its function's
+colour; it is ignored on session keys (they always show their session's state) and on Talk.
 
 ## The Abra app (macOS)
 
-- Dark always (`preferredColorScheme(.dark)`), the page Night, form groups Card, the accent amber.
+- Dark always (`preferredColorScheme(.dark)`), the page Night, forms in the system's grouped style on it, the
+  accent amber.
 - **Header**: the logo at 30 px, "Abra" in bold, the keypad's connection as a state pill (blue = connected, idle
   grey = not), and a 3 px state line under it, like the screen's title bar.
 - **键位**: the board as the keypad sits: keys Raised, edged in their light's colour with a soft glow; the
   selected key filled with its colour. The knob is a plain dark circle.
 - Errors in red-orange under the tabs.
-- **Menu bar** (in colour, 12-27): the logo's screen outline over six dots. Each dot is one of the first six
-  sessions in keypad order, in its state colour: amber waiting, blue working, violet done (45 % once read),
+- **Menu bar** (in colour, 12-27; drawn in code, not a template that macOS tints): the logo's screen outline over
+  six dots. Each dot is one of the first six sessions in keypad order (the daemon's `order` field, 12-28), in its
+  state colour: amber waiting, blue working, violet done (45 % once read),
   red-orange error, grey idle; a slot with no session is faint. The outline is black or white with the menu bar
   and fills amber while a session waits; with the keypad not connected the dots are hollow grey
-  (`visual-language/menubar-states.png`). Its menu: the keypad's state, the sessions, who waits, 打开 Abra (⌘,), 退出.
+  (`visual-language/menubar-states.png`). Its menu: the keypad's state (and firmware), the number of sessions, the
+  names of the sessions waiting for you, Open Abra… (⌘,), Quit Abra (⌘Q).
 - **Open at login**: on from the first run (switch on the Status page); started at login it stays in the menu bar.
 - **Languages**: Chinese and English, following the system, or picked on the 状态 / Status page.
 
-`Theme` in `app/Abra/Sources/Abra/Theme.swift` holds every colour; nothing in the views is a raw colour.
+`Theme` in `app/Abra/Sources/Abra/Theme.swift` holds the app's colours, and the views use it. The exceptions: the
+keys on the board show the keypad's own LED colours (from the daemon), the text on a dark filled key is white, and
+the menu bar icon's outline and its idle and empty dots use the system's label colours, so they follow the menu bar.
 
 ## The case
 
@@ -171,7 +190,7 @@ state.
 | Place | File |
 |---|---|
 | Keypad screen | `firmware/agentkeypad/agentkeypad.ino` (BOARD_V2 palette, `gradTitle`, `drawOverview`, `drawPrompt`) |
-| Key LEDs | `~/.config/agentdeck/look.json` through `daemon/agentdeck.py` (`DEFAULT_LOOK`) |
+| Key LEDs | `~/.config/agentdeck/look.json` through `daemon/agentdeck.py` (`DEFAULT_LOOK`); the same defaults in the firmware (`LedCfg`) |
 | Mac app | `app/Abra/Sources/Abra/Theme.swift`, `AppIcon.icns` |
 | Logo files | `docs/visual-language/` |
 | Web page | `docs/index.html` (phg1024.github.io/abra) |

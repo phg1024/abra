@@ -24,14 +24,15 @@ in [BUILD.md](BUILD.md).
 
 ## 0. Get the code
 
+Needs macOS 14.5 or later. First make sure the Command Line Tools are there (`git`, `/usr/bin/python3` and
+`swift` come with them): `xcode-select -p` prints a path when they are. If it doesn't, run `xcode-select --install`
+(**USER**: a system dialog asks them to confirm) and wait for it to finish.
+
 ```sh
 git clone https://github.com/phg1024/abra.git
 cd abra
 python3 install/doctor.py
 ```
-
-Needs macOS 14 or later. If `git` or `/usr/bin/python3` is missing, install the Command Line Tools: run
-`xcode-select --install` (**USER**: a system dialog asks them to confirm).
 
 ## 1. Background service
 
@@ -47,14 +48,14 @@ Checks: `service-files`, `service-current`, `service-loaded`, `service-answers`.
 
 ## 2. Agent hooks
 
-Claude Code (command line and desktop app):
+Claude Code (only if the person uses it; command line and desktop app):
 
 ```sh
 python3 install/install_hooks.py
 ```
 
-Adds Abra's hooks to `~/.claude/settings.json` and keeps everything else in that file. The first run saves a
-backup beside it (`settings.json.bak-YYYYMMDD`). New sessions pick the hooks up; restart sessions that were already
+Adds Abra's hooks to `~/.claude/settings.json` and keeps everything else in that file. Each run saves a
+backup beside it (`settings.json.bak-YYYYMMDD`, at most one a day). New sessions pick the hooks up; restart sessions that were already
 open. Check: `claude-hooks`.
 
 Codex (only if the person uses Codex):
@@ -82,17 +83,19 @@ agentdeck entries; in the Codex app, open Settings › Hooks. Check: `codex-hook
 brew install arduino-cli
 arduino-cli config add board_manager.additional_urls \
   https://github.com/earlephilhower/arduino-pico/releases/download/global/package_rp2040_index.json
-arduino-cli core update-index && arduino-cli core install rp2040:rp2040
-arduino-cli lib install FastLED LovyanGFX ArduinoJson
+arduino-cli core update-index && arduino-cli core install rp2040:rp2040@6.4.0
+arduino-cli lib install FastLED@3.10.5 LovyanGFX@1.2.25 ArduinoJson@7.4.3
 ```
 
-Without Homebrew, ask the person before installing it, or get arduino-cli from
-https://arduino.github.io/arduino-cli/. Check: `firmware-tools`.
+These are the versions the firmware is built and tested with. Without Homebrew, get arduino-cli from
+https://arduino.github.io/arduino-cli/ instead; installing Homebrew needs an admin password, so that is **USER**.
+Check: `firmware-tools`.
 
 ### 4b. A board with no firmware yet
 
-**USER**: unplug the keypad, short the two **JP1 (BOOT)** pads on the board (tweezers or a jumper), and plug it
-in again while they are shorted. A drive named `RP2350` appears in Finder. If the keypad already runs Abra
+A board with an empty chip shows up as a drive named `RP2350` in Finder by itself. If it doesn't (or its firmware
+never connects), **USER**: unplug the keypad, short the two **JP1 (BOOT)** pads on the board (tweezers or a
+jumper), and plug it in again while they are shorted; the `RP2350` drive appears. If the keypad already runs Abra
 firmware, skip this: the flash step resets it over USB.
 
 ### 4c. Flash
@@ -100,8 +103,10 @@ firmware, skip this: the flash step resets it over USB.
 ```sh
 launchctl bootout gui/$(id -u)/dev.abra.agentdeck   # the service holds the keypad's port; stop it first
 sh firmware/build.sh v2 flash                       # compile, then copy to RP2350 or upload over USB
-sh install/install.sh                               # start the service again
+sh install/install.sh                               # start the service again: run it even if the flash failed
 ```
+
+`build.sh` uploads to the first `/dev/cu.usbmodem*` it finds: unplug other boards first.
 
 The keypad restarts on its own. Run the doctor: `keypad` and `firmware` should pass, and `mic` should find
 "Abra Mic". The firmware is for the 3.5-inch screen.
@@ -113,8 +118,8 @@ sh app/build.sh
 open ~/Applications/Abra.app
 ```
 
-Builds the menu bar app (needs the Command Line Tools or Xcode) and installs it in `~/Applications`. It opens at
-login from now on. Checks: `app`, `app-running`.
+Builds the menu bar app (needs Swift 6: Xcode 16 or its Command Line Tools) and installs it in `~/Applications`.
+It opens at login from now on. Checks: `app`, `app-current`, `app-running`.
 
 ## 6. Done
 
@@ -134,13 +139,15 @@ the rest of Abra.
 ```sh
 git pull
 sh install/install.sh
-python3 install/doctor.py      # it says if the app or the firmware needs rebuilding
+python3 install/install_hooks.py            # and --codex, if step 2 used it: picks up changed hooks
+python3 install/doctor.py                   # it says if the app or the firmware needs rebuilding
 ```
 
-If the doctor says the firmware is behind, do step 4c. Rebuild the app with `sh app/build.sh` after updates to
-`app/`.
+If `firmware` fails, do step 4c. If `app-current` fails, run `sh app/build.sh`, then quit and reopen Abra.
 
 ## Remove
+
+Quit Abra first (its menu bar icon › Quit). Then:
 
 ```sh
 python3 install/install_hooks.py --remove
@@ -149,8 +156,10 @@ sh install/install.sh --remove
 rm -rf ~/Applications/Abra.app
 ```
 
-The settings in `~/.config/agentdeck/` and the files in `~/.local/share/agentdeck/` stay; delete them too for a
-clean slate.
+**USER**: remove Abra from System Settings › General › Login Items if it is still listed. These stay behind;
+delete them too for a clean slate: `~/.config/agentdeck/` (settings), `~/.local/share/agentdeck/`,
+`~/.local/bin/agentdeck-hook`, `~/Library/Logs/agentdeck.log`, and the `settings.json.bak-*` / `hooks.json.bak-*`
+backups beside the Claude Code and Codex settings.
 
 ## When a check fails
 
@@ -162,4 +171,6 @@ clean slate.
 | `mic` | Unplug and replug the keypad. Still missing: reflash (4c) |
 | `claude-hooks` | `python3 install/install_hooks.py`, then restart the Claude Code sessions |
 | `codex-hooks` | `--codex` as in step 2, and the person trusts the hooks again (Codex asks after any change) |
+| `service-loaded` | `sh install/install.sh`. If it names another agentdeck service, stop that one first |
 | `app` | `sh app/build.sh`; if `swift` is missing, `xcode-select --install` |
+| `app-current` | `sh app/build.sh`, then quit and reopen Abra |

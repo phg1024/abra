@@ -15,13 +15,16 @@ The language of the whole thing is light: **amber** = waiting for you, **blue** 
 ## What it does
 
 - **Overview:** eight session cards facing keys 1–8. Press a number to open that session (the knob scrolls), press
-  again to go back. Opening a session also brings its window forward on the Mac. With more than eight, turning the
-  knob past the last card shows the next eight (keys and lights follow the page), and it returns to the first page
+  again to go back. For a desktop or Codex session, its window comes forward on the Mac too. With more than eight,
+  holding the knob down or turning it past the last card shows the next eight (keys and lights follow the page), and it returns to the first page
   after 15 s.
-- **Answer:** approve / deny a permission request, or pick one of 2–4 options on the keys under the screen.
+- **Answer:** approve / deny a permission request, or pick one of 2–4 options on the keys under the screen and
+  confirm with Return. A stray Return never allows anything: a permission request needs a choice first.
 - **Keys you can set:** every key's action (a session, approve, deny, next, talk, Enter, Space, Esc, Backspace, or any
-  key combination such as ⌘Z) and its colour, from the Abra app; no reflash.
-- **Microphone:** a 48 kHz USB microphone ("Abra Mic") with a slide switch and a status light.
+  key combination such as ⌘Z) and its colour (session keys and Talk keep the state colours), from the Abra app; no
+  reflash.
+- **Microphone:** a 48 kHz USB microphone ("Abra Mic") with a slide switch and a status light. Switched off, the mic
+  isn't even clocked and the Mac gets silence.
 - **Room light:** a light sensor dims the screen and keys in a dark room.
 - **Readable replies:** an agent's reply is shown with simple Markdown formatting (headings, bold, code, lists,
   quotes) when you open its session.
@@ -29,7 +32,7 @@ The language of the whole thing is light: **amber** = waiting for you, **blue** 
 
 | Works today | Not yet |
 |---|---|
-| Claude Code: everything above | Interrupt (stop an agent mid-turn) from the keypad |
+| Claude Code desktop app: everything above. In a terminal: cards, states, replies (answer in the terminal) | Interrupt (stop an agent mid-turn) from the keypad |
 | Codex (CLI and desktop): cards, states, zoom, jumping to its window, approve / deny from the keypad | Codex: answering option questions (Codex doesn't send them through hooks) |
 | | The 2.4" screen in the keypad firmware (the case is ready) |
 
@@ -40,7 +43,7 @@ The language of the whole thing is light: **amber** = waiting for you, **blue** 
 | `firmware/` | RP2350 firmware (Arduino, arduino-pico core), the bring-up test sketch, font tools |
 | `daemon/` | `agentdeck.py`, the Mac-side daemon (Python standard library only), and the agent hook script |
 | `install/` | installs the daemon as a launchd user agent and the hooks for Claude Code and Codex |
-| `app/` | the Abra app (SwiftUI, macOS 14+): keys, colours, status, menu bar icon; Chinese and English |
+| `app/` | the Abra app (SwiftUI, macOS 14.5+): keys, colours, status, menu bar icon; Chinese and English |
 | `pcb/` | the v2 board: generator scripts, KiCad files, Gerbers, BOM and placement files |
 | `cad/` | the case: generator scripts and ready-to-print STL files for the 3.5" and 2.4" screens |
 | `docs/` | [user guide](docs/GUIDE.md), [setup](docs/SETUP.md), [build guide](docs/BUILD.md), [parts list](docs/BOM.md), [visual language](docs/visual-language.md), key map. Each in English and Chinese (`*.zh.md`) |
@@ -53,7 +56,8 @@ The language of the whole thing is light: **amber** = waiting for you, **blue** 
 > Set up Abra on this Mac by following docs/SETUP.md in https://github.com/phg1024/abra
 
 It installs the background service, the hooks, the app and (if needed) the firmware, checks each step with
-`python3 install/doctor.py`, and asks you only for the things it can't do (plugging in, trusting Codex hooks).
+`python3 install/doctor.py`, and asks you only for the things it can't do (system dialogs and passwords, plugging in, the BOOT pads on a new
+board, trusting Codex hooks).
 The same steps by hand: [docs/SETUP.md](docs/SETUP.md). Then read the one-page [user guide](docs/GUIDE.md).
 
 Building the hardware: get the board made and do the bring-up checks, print a case and wire the screen and side
@@ -77,18 +81,18 @@ Abra 是一块配合编程智能体（Claude Code 和 OpenAI Codex）用的小�
 
 ## 能做什么
 
-- **总览**：8 张会话卡片对着键 1–8。按数字键整屏看那个会话（旋钮翻页），再按一次回总览；同时 Mac 上把那个会话的窗口切到前面。超过 8 个时，旋钮转过最后一张翻到下一页（按键和键灯跟着这一页），15 秒没动回第 1 页。
-- **回答**：批准 / 拒绝权限请求，或者在屏幕下方对着的键上选 2–4 个选项里的一个。
-- **键位可改**：每个键做什么（某个会话、批准、拒绝、下一个、说话、回车、空格、Esc、删除，或者任意组合键，比如 ⌘Z）和它的颜色，
+- **总览**：8 张会话卡片对着键 1–8。按数字键整屏看那个会话（旋钮翻页），再按一次回总览；桌面版和 Codex 的会话，Mac 上它的窗口也会切到前面。超过 8 个时，按住旋钮或者旋钮转过最后一张，翻到下一页（按键和键灯跟着这一页），15 秒没动回第 1 页。
+- **回答**：批准 / 拒绝权限请求，或者在屏幕下方对着的键上选 2–4 个选项里的一个，按回车确认。权限请求要先选一项，顺手按的回车不会批准任何东西。
+- **键位可改**：每个键做什么（某个会话、批准、拒绝、下一个、说话、回车、空格、Esc、删除，或者任意组合键，比如 ⌘Z）和它的颜色（会话键和说话键用状态色），
   都在 Abra app 里改，不用刷固件。
-- **麦克风**：48 kHz 的 USB 麦克风（"Abra Mic"），有拨动开关和状态灯。
+- **麦克风**：48 kHz 的 USB 麦克风（"Abra Mic"），有拨动开关和状态灯。关掉时麦克风连时钟都停了，Mac 只收到静音。
 - **环境光**：光敏电阻在暗处把屏幕和键灯调暗。
 - **回复好读**：打开一个会话时，智能体的回复按简单 Markdown 排版（标题、粗体、代码、列表、引用）。
 - **Abra app** 常驻菜单栏，开机自动启动（"状态"页可以关掉）。
 
 | 已经能用 | 还没有 |
 |---|---|
-| Claude Code：上面全部 | 在键盘上打断智能体 |
+| Claude Code 桌面版：上面全部。终端里：卡片、状态、回复（批准和选项在终端里答） | 在键盘上打断智能体 |
 | Codex（命令行和桌面版）：卡片、状态、放大、跳到窗口、在键盘上批准 / 拒绝 | Codex 的选项提问（Codex 不经过挂钩发出来） |
 | | 正式固件里的 2.4 寸屏（外壳已经有了） |
 
@@ -99,7 +103,7 @@ Abra 是一块配合编程智能体（Claude Code 和 OpenAI Codex）用的小�
 | `firmware/` | RP2350 固件（Arduino，arduino-pico 核心）、上电测试固件、字体工具 |
 | `daemon/` | Mac 端守护程序 `agentdeck.py`（只用 Python 标准库）和挂钩脚本 |
 | `install/` | 把守护程序装成 launchd 用户代理，给 Claude Code 和 Codex 装挂钩 |
-| `app/` | Abra app（SwiftUI，macOS 14+）：键位、颜色、状态、菜单栏图标，中英文 |
+| `app/` | Abra app（SwiftUI，macOS 14.5+）：键位、颜色、状态、菜单栏图标，中英文 |
 | `pcb/` | v2 主板：生成脚本、KiCad 文件、Gerber、BOM 和贴片坐标 |
 | `cad/` | 外壳：生成脚本，3.5 寸和 2.4 寸屏两种可以直接打印的 STL |
 | `docs/` | [使用说明](docs/GUIDE.zh.md)、[安装](docs/SETUP.zh.md)、[组装指南](docs/BUILD.zh.md)、[零件清单](docs/BOM.zh.md)、[视觉语言](docs/visual-language.zh.md)、键位图，都有中英文两版（`*.zh.md` 是中文） |
@@ -111,7 +115,7 @@ Abra 是一块配合编程智能体（Claude Code 和 OpenAI Codex）用的小�
 
 > 按照 https://github.com/phg1024/abra 里的 docs/SETUP.zh.md，在这台 Mac 上装好 Abra
 
-它会装好后台服务、hook、app，需要时再刷固件，每一步都用 `python3 install/doctor.py` 检查；只有它做不了的事（插线、信任 Codex 的 hook）才会来问你。想自己装，照 [docs/SETUP.zh.md](docs/SETUP.zh.md) 一步步做。装好后看一页纸的[使用说明](docs/GUIDE.zh.md)。
+它会装好后台服务、hook、app，需要时再刷固件，每一步都用 `python3 install/doctor.py` 检查；只有它做不了的事（系统弹窗和密码、插线、新板子的 BOOT 焊盘、信任 Codex 的 hook）才会来问你。想自己装，照 [docs/SETUP.zh.md](docs/SETUP.zh.md) 一步步做。装好后看一页纸的[使用说明](docs/GUIDE.zh.md)。
 
 做硬件：做板子和上电检查、打印外壳、接屏幕和侧边小件，都在 [docs/BUILD.zh.md](docs/BUILD.zh.md)。
 

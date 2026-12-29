@@ -65,7 +65,7 @@ MIN_SHOWN_S = 0.5       # a keypad approve/deny needs the request to have been o
 # enter (Return); the rest come back here: approve, deny, seen, interrupt; "none" does nothing.
 # keys in the enclosure's reading order: sessions 1 2 3 / 4 5 6 / 说话 (2u), 批准, 拒绝, 回车 (was 自定义)
 DEFAULT_KEYMAP = {"keys": ["slot1", "slot2", "slot3", "slot4", "slot5", "slot6", "talk", "approve", "deny", "enter"],
-                  "press": "nextperm", "hold": "interrupt"}   # knob: short press = next waiting session, long press = 打断 (user)
+                  "press": "nextperm", "hold": "nextpage"}   # knob: short press (v2: open / back), long press = next page (user, 12-28)
 # The v2 board (hello "keys": 15), in matrix order: 1 2 3 4 Esc / 5 6 7 8 删除(Backspace) / 批准 拒绝 空格 / 说话 (2u) 回车
 # (the third key of row 3 was 下一个 until 12-28: Space is more use, user).
 # esc is a USB Escape key on the keypad itself, like talk and enter.
@@ -75,7 +75,8 @@ DEFAULT_KEYS = {10: DEFAULT_KEYMAP["keys"],
 
 # The keypad's look (user, 2026-11-29: changed from a settings app, no flashing): LED colours as [r, g, b], their
 # brightness [selected session key, other session keys, every other key] out of 255, a per-key trim (r, g, b out of
-# 255, for an LED that is off-tint), and the screen's state colours. These defaults are the firmware's own.
+# 255, for an LED that is off-tint), and the screen's state colours (v1 only; v2 keeps its own). The LED defaults are
+# also the firmware's own (0.68+).
 NKEYS = 10
 DEFAULT_LOOK = {
     # 12-28: the light language (docs/visual-language.md); until now a fresh install got v1's colours here
@@ -454,7 +455,7 @@ def handle_event(ev):
             release(s)
             inp = ev.get("tool_input") or {}
             q = ask_prompt(inp)
-            ok_to_wait = bool(q) and keypad_answers_choices() and s["entrypoint"] == "claude-desktop"
+            ok_to_wait = bool(q) and keypad_answers_choices() and s["entrypoint"] == "claude-desktop" and s["slot"] is not None
             s["pending"] = {"rid": secrets.token_hex(4), "tool": "AskUserQuestion", "kind": "ask", "q": q, "input": inp,
                             "summary": "\n".join(x["q"] for x in (q or {}).get("qs", []))[:400],
                             "at": time.time(), "event": threading.Event(), "decision": None, "waiting": ok_to_wait}
@@ -473,7 +474,10 @@ def handle_event(ev):
             # a question or a plan has its own dialog (AskUserQuestion is answered through PreToolUse): not here
             own = ev.get("tool_name") in ("AskUserQuestion", "ExitPlanMode")
             codex = s.get("agent") == "codex"
-            ok_to_wait = controller_attached() and (s["entrypoint"] == "claude-desktop" or codex) and not own
+            # a session with no slot (all SLOTS taken) is not on the keypad: never held for it (12-28 audit: it waited
+            # the full wait for nothing)
+            ok_to_wait = (controller_attached() and (s["entrypoint"] == "claude-desktop" or codex) and not own
+                          and s["slot"] is not None)
             q, acts, sugg = perm_prompt(ev)
             s["pending"] = {"rid": secrets.token_hex(4), "tool": ev.get("tool_name", ""), "kind": "perm",
                             "q": None if own else q, "acts": acts, "sugg": sugg,
@@ -566,6 +570,9 @@ def snapshot():
                         "entrypoint": s["entrypoint"], "blocked": s.get("blocked"),
                         "pending": {k: p.get(k) for k in ("rid", "tool", "summary", "at", "waiting", "q")} if p else None})
     out.sort(key=lambda x: (x["slot"] is None, x["slot"] or 0))
+    # "order": the session's place on the keypad (0 = key 1 of page 1), None off the keypad; the app's dots follow it
+    for i, x in enumerate(sorted((x for x in out if x["slot"] is not None), key=priority)):
+        x["order"] = i
     return {"now": now, "sessions": out, "keypad": {k: keypad.get(k) for k in ("port", "fw", "since", "up", "heap", "vsys", "als", "mic", "amb", "mn", "mms", "mlv", "mus", "musx", "mdr")}}
 
 

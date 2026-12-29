@@ -11,8 +11,8 @@ private var stateRows: [(String, WritableKeyPath<Look.Led, [Int]>, String)] { [ 
 ] }
 
 private var keyRows: [(String, WritableKeyPath<Look.Led, [Int]>, String)] { [
-    (tr("说话：平时（呼吸）", "Talk: at rest (breathing)"), \.talk, "talk"),
-    (tr("说话：按住", "Talk: held"), \.talkOn, "talkOn"),
+    (tr("说话：呼吸、按住", "Talk: breathing, held"), \.talkOn, "talkOn"),
+    (tr("说话：麦克风开关关着", "Talk: mic switch off"), \.talk, "talk"),
     (tr("批准", "Approve"), \.approve, "approve"),
     (tr("拒绝", "Deny"), \.deny, "deny"),
     (tr("回车：平时", "Return: at rest"), \.enter, "enter"),

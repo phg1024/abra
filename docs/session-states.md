@@ -30,14 +30,16 @@ stateDiagram-v2
 ```
 
 Not drawn: `reply`, `failed`, `prompt`, `tool`, `started` and the two request events can come from any phase.
-`dialog_shown` (a permission dialog the hooks did not hold) moves idle, working or done to `wait_app`.
+`interrupted` (Codex: the turn was stopped) moves any phase to `idle`, not only working. `went_quiet` (an
+`idle_prompt` with no Stop seen) moves working to `done_unread`. `dialog_shown` (a permission dialog the hooks did
+not hold) moves idle, working or done to `wait_app`.
 
 ## Where the events come from
 
 | Event | Source |
 | --- | --- |
 | `started`, `prompt`, `tool`, `reply`, `failed`, `interrupted` | the agent's hooks (Claude Code, Codex) |
-| `request_held` / `request_app` | a PermissionRequest or AskUserQuestion: held for the keypad when one is attached and the session is a desktop or Codex one; otherwise the app's dialog |
+| `request_held` / `request_app` | a PermissionRequest: held for the keypad when one is attached and the session is a desktop (`claude-desktop`) or Codex one. An AskUserQuestion: held only for a desktop session, and only with keypad firmware 0.47 or later (Codex questions are not held). Neither is held for a session that has no key on the keypad (more than 16 sessions, 12-28). Otherwise the app's dialog |
 | `handed_back`, `answered` | the hook's wait ending: no key within the wait (110 s Claude, 20 s Codex), "answer in the app", or an answer from the keypad |
 | `dialog_shown`, `went_quiet` | Claude Code notifications (`permission_prompt`, `idle_prompt`) |
 | `asked` | the desktop app's post-turn summary says the turn ended waiting for your decision |
@@ -59,7 +61,8 @@ the same turn keeps whatever the keypad made of it, so a result seen on the keyp
 | 5 | `working` | most recently active first |
 | 6 | `idle` | most recently active first |
 
-The first eight are on keys 1–8 (page 1). With more, the rest are on page 2.
+The first eight are on keys 1–8 (page 1). With more, the next eight are on page 2 (a long press of the knob).
+The keypad holds 16; a session past that has no key.
 
 ## What the keypad and the app are shown
 

@@ -34,11 +34,11 @@ func actionHelp(_ a: String) -> String {
     if a.hasPrefix("slot") { return tr("按一下放大看这个会话，再按一下回总览；灯色是会话的状态。没连 Mac 时打出数字。", "Press to show this session full screen, again to go back to the overview; the light is the session's state. With no Mac it types the number.") }
     if a.hasPrefix("key:") { return tr("按下就发这个组合键，连不连 Mac 都一样。", "Sends this key combination, with or without the Mac.") }
     return [
-        "approve": tr("批准选中会话的请求（发 Tab）。", "Approves the selected session's request (sends Tab)."),
-        "deny": tr("拒绝选中会话的请求（发 Esc）。", "Denies the selected session's request (sends Esc)."),
+        "approve": tr("批准选中会话的请求；没有请求在等时打 Tab。", "Approves the selected session's request; types Tab when nothing waits."),
+        "deny": tr("拒绝选中会话的请求；没有请求在等时打 Esc（会打断 Claude Code 正在跑的任务）。", "Denies the selected session's request; types Esc when nothing waits (which stops a running Claude Code turn)."),
         "next": tr("跳到下一个会话。", "Moves to the next session."),
-        "talk": tr("按住 = 按住右 Control（Cadabra 听写）。平时紫色呼吸。", "Hold = hold right Control (Cadabra dictation). Breathes violet at rest."),
-        "enter": tr("回车（Return），有选项时确认。", "Return; confirms a choice."),
+        "talk": tr("按住 = 按住右 Control，配合任何「按住右 Control 说话」的听写软件。平时紫色呼吸，麦克风开关关着时暗紫。", "Hold = hold right Control, for any dictation app set to \"hold right Control to talk\". Breathes violet; dim violet with the mic switch off."),
+        "enter": tr("回车（Return）；有选项时确认已选中的那项。", "Return; confirms the choice you picked."),
         "esc": tr("Esc 键。", "The Esc key."),
         "backspace": tr("删除键（Backspace）。", "The Backspace key."),
         "seen": tr("把选中的会话标为已读。", "Marks the selected session as seen."),

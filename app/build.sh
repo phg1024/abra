@@ -32,6 +32,9 @@ cat > "$OUT/Contents/Info.plist" <<'PLIST'
 </dict>
 </plist>
 PLIST
+# the sources this build came from, so install/doctor.py can tell when the installed app is behind the checkout
+SRC_HASH=$(cd "$PKG" && find Package.swift Sources -type f | LC_ALL=C sort | xargs cat | shasum -a 256 | cut -c1-16)
+/usr/libexec/PlistBuddy -c "Add :AbraSourceHash string $SRC_HASH" "$OUT/Contents/Info.plist"
 codesign --force --sign - "$OUT"
 mkdir -p "$HOME/Applications"
 rm -rf "$HOME/Applications/Keypad Settings.app"   # the old name of this app (until 12-27)

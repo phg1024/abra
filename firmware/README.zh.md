@@ -8,7 +8,10 @@
 的开头）。每个键的功能和按键颜色由守护进程下发（`~/.config/agentdeck/keymap.json`、`look.json`，或 Abra 应用），所以
 改键或改颜色都不用重新烧录。
 
-同一个 sketch 仍然可以编译给 v1 键盘（Raspberry Pi Pico 手工飞线版）：`build.sh pico`。
+旋钮：转动时移动选中的会话（某个会话全屏时是滚动；有选项时在选项之间移动；没有 Mac 时是鼠标滚轮）。短按把选中的会话全屏打开，
+再按一次关掉；有选项时用高亮的那个回答。长按（600 ms）翻到下一页会话（固件 0.68）。
+
+同一个 sketch 仍然可以编译给 v1 键盘（Raspberry Pi Pico 手工飞线版）和最早的面包板（Arduino Nano ESP32）；见下面的编译目标。
 
 ## 安装（一次）
 
@@ -31,14 +34,24 @@ sh firmware/build.sh v2 flash                  # 编译 + 烧录（把 UF2 拷�
 sh install/install.sh                          # 重新启动守护进程
 ```
 
-新板子里没有固件：插上 USB 时短接 **JP1 (BOOT)**，会出现一个 `RP2350` 盘，然后 `build.sh v2 flash` 会把 UF2 拷进去。
+新板子的 flash 是空的，插上后自己就会出现一个 `RP2350` 盘。已经有固件、但 USB 上找不到的板子：插上 USB 时短接 **JP1 (BOOT)**，
+就会出现 `RP2350` 盘。然后 `build.sh v2 flash` 会把 UF2 拷进去。
+
+`build.sh` 的全部目标：
+
+| 命令 | 编译的是 |
+|---|---|
+| `sh firmware/build.sh` 或 `sh firmware/build.sh pico [flash]` | v1，Raspberry Pi Pico（默认）。烧录：把 UF2 拷到 `RPI-RP2` 盘（插上时按住 BOOTSEL），或走 USB |
+| `sh firmware/build.sh v2 [flash]` | v2 板 |
+| `TOUCH=1 sh firmware/build.sh v2 [flash]` | 带屏幕触摸的 v2 板：只用于把触摸改线到 J2.8 / J2.10 的板子（`docs/v2-touch-rewire.png`） |
+| `sh firmware/build.sh nano [port]` | Arduino Nano ESP32；给了端口就走 DFU 上传（用 `firmware/.venv` 里的 esptool 和 Homebrew 的 dfu-util） |
 
 ## 字体
 
 屏幕字体是生成的 C 头文件（`cjk_*.h`），用 `tools/cjkfont.py` 生成，v2 用 Noto Sans SC，v1 用 Fusion Pixel 12、
-文泉驿点阵宋 16 和 JetBrains Mono。它们的许可证在 `fonts-licences/` 和 `OFL-NotoSansSC.txt`。
+文泉驿点阵宋 16 和 JetBrains Mono。它们的许可证在 `agentkeypad/fonts-licences/` 和 `agentkeypad/OFL-NotoSansSC.txt`。
 
 ## 上电测试
 
-`bringup-v2/` 是一个小 sketch，只检查硬件（供电、按键、旋钮、灯、麦克风、传感器），并把看到的打印出来。见
+`bringup-v2/` 是一个小 sketch，只检查硬件（供电、按键、旋钮、灯、麦克风、传感器），并把看到的打印出来。用 `sh firmware/bringup-v2/build.sh [flash]` 编译和烧录。见
 `docs/BUILD.zh.md`。

@@ -27,6 +27,9 @@ def ours(entry):
 def main():
     remove, dry, codex = "--remove" in sys.argv, "--dry-run" in sys.argv, "--codex" in sys.argv
     target = CODEX_HOOKS if codex else SETTINGS
+    if remove and not target.exists():   # nothing installed there (e.g. no Codex on this Mac): nothing to do
+        print("no", target, "- nothing to remove")
+        return
     cfg = json.loads(target.read_text()) if target.exists() else {}
     hooks = cfg.setdefault("hooks", {})
     for ev in list(hooks):
@@ -58,6 +61,7 @@ def main():
     if target.exists() and not bak.exists():
         shutil.copy2(target, bak)
         print("backup:", bak)
+    target.parent.mkdir(parents=True, exist_ok=True)   # a Mac where Claude Code / Codex has not run yet
     tmp = target.with_suffix(".json.tmp")
     tmp.write_text(text)
     tmp.replace(target)

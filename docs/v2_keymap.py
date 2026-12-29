@@ -47,9 +47,9 @@ ax.text(kx, ky + 2, '旋钮', ha='center', va='center', color='white', fontsize=
 ax.text(kx, ky - 4, 'SW16', ha='center', va='center', color='#CCD', fontsize=9)
 # legend panel
 T = [
- ('会话键 1–8', '按一下：放大看这个会话；再按一下：回总览。灯色 = 会话状态（金=等你批准，蓝=进行中，紫=完成，暗紫=看过，橙红=出错）。'),
- ('有选项时', '键 1–4 选对应选项（键灯换成选项颜色），回车确认；批准 / 拒绝 = 允许 / 拒绝。'),
- ('旋钮', '转：总览里换选中的会话；放大页里上下滚动；有选项时在选项间移动。\n短按：进入选中的会话 / 回总览（有选项时 = 选这一项）。长按：打断。'),
+ ('会话键 1–8', '按一下：放大看这个会话；再按一下：回总览。灯色 = 会话状态（琥珀=等你，蓝=进行中，紫=完成，暗紫=看过，橙红=出错）。'),
+ ('有选项时', '键 1–4 选对应选项（键灯换成选项颜色，选中的最亮），回车确认；批准 / 拒绝 = 允许 / 拒绝。权限请求必须先选一项，单按回车不算数。'),
+ ('旋钮', '转：总览里换选中的会话；放大页里上下滚动；有选项时在选项间移动。\n短按：进入选中的会话 / 回总览（有选项时 = 确认选中的这一项）。长按：翻到下一页会话。'),
  ('说话（2u）', '按住 = 右 Control，Cadabra 录音。状态灯在麦克风开关打开时亮。说话键平时紫色呼吸，按住常亮；麦克风开关关时停在暗紫。'),
  ('没连 Mac 时', '1–8 打数字，批准 = Tab，拒绝 / Esc = Escape，删除 = Backspace，空格 = Space，回车 = Return，说话 = 右 Control；旋钮当鼠标滚轮。'),
 ]
@@ -62,5 +62,5 @@ for h, t in T:
     ax.text(62, y - 5.5, '\n'.join(lines), fontsize=11, color='#333', va='top', linespacing=1.5)
     y -= 9 + 5.2 * len(lines)
 ax.set_xlim(X0 - 4, 150); ax.set_ylim(Y0 - 4, Y1 + 8); ax.set_aspect('equal'); ax.axis('off')
-ax.set_title('Abra v2 键位图（3.5 寸版，固件 0.66，俯视）', fontsize=18, pad=12)
+ax.set_title('Abra v2 键位图（3.5 寸版，固件 0.68，俯视）', fontsize=18, pad=12)
 fig.savefig(out, dpi=130, bbox_inches='tight', facecolor='white')

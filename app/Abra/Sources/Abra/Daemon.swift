@@ -131,7 +131,7 @@ struct Daemon {
                                 return (p?["waiting"] as? Bool) == true || (s["state"] as? String) == "perm"
                                     ? (s["name"] as? String ?? "?") : nil
                             },
-                            lights: ss.sorted { ($0["slot"] as? Int ?? 99) < ($1["slot"] as? Int ?? 99) }.prefix(6).map {
+                            lights: ss.filter { $0["order"] is Int }.sorted { ($0["order"] as? Int ?? 99) < ($1["order"] as? Int ?? 99) }.prefix(6).map {   // keypad order
                                 SessionLight(state: $0["state"] as? String ?? "idle", unread: $0["unread"] as? Bool ?? false)
                             })
     }

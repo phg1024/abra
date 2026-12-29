@@ -29,14 +29,15 @@ stateDiagram-v2
 ```
 
 图里没画的：`reply`、`failed`、`prompt`、`tool`、`started` 和两个请求事件可以从任何 phase 发出。
-`dialog_shown`（hooks 没有拦住的权限对话框）会把 idle、working 或 done 移到 `wait_app`。
+`interrupted`（Codex：这一回合被停掉）会把任何 phase 移到 `idle`，不只是 working。`went_quiet`（有 `idle_prompt`
+但没见到 Stop）把 working 移到 `done_unread`。`dialog_shown`（hooks 没有拦住的权限对话框）会把 idle、working 或 done 移到 `wait_app`。
 
 ## 事件从哪里来
 
 | 事件 | 来源 |
 | --- | --- |
 | `started`, `prompt`, `tool`, `reply`, `failed`, `interrupted` | agent 的 hooks（Claude Code、Codex） |
-| `request_held` / `request_app` | PermissionRequest 或 AskUserQuestion：接了键盘且是桌面或 Codex 会话时，留给键盘处理；否则走应用的对话框 |
+| `request_held` / `request_app` | PermissionRequest：接了键盘且是桌面（`claude-desktop`）或 Codex 会话时，留给键盘处理。AskUserQuestion：只给桌面会话留，而且键盘固件要 0.47 或更新（Codex 的问题不留）。会话在键盘上没有键（超过 16 个会话，12-28）时两者都不留。其余走应用的对话框 |
 | `handed_back`, `answered` | hook 的等待结束：等待时间内没有按键（Claude 110 s，Codex 20 s）、“在应用里回答”，或键盘给出了回答 |
 | `dialog_shown`, `went_quiet` | Claude Code 通知（`permission_prompt`、`idle_prompt`） |
 | `asked` | 桌面应用的回合后总结说这一回合以等待你的决定结束 |
@@ -58,7 +59,8 @@ done（已读或未读，看应用上次聚焦它们的时间）或 idle。这�
 | 5 | `working` | 最近活动的在前 |
 | 6 | `idle` | 最近活动的在前 |
 
-前八个在按键 1–8 上（第 1 页）。超过八个，其余的在第 2 页。
+前八个在按键 1–8 上（第 1 页）。超过八个，接下来的八个在第 2 页（长按旋钮）。
+键盘最多放 16 个；再多的会话没有键。
 
 ## 键盘和应用看到的内容
 

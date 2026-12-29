@@ -18,13 +18,13 @@
 
 ## 0. 取代码
 
+需要 macOS 14.5 或更新版本。先确认 Command Line Tools 已经装好（`git`、`/usr/bin/python3` 和 `swift` 都在里面）：`xcode-select -p` 能打出一个路径就是装好了。没装的话运行 `xcode-select --install`（**USER**：系统会弹窗让用户确认），等它装完。
+
 ```sh
 git clone https://github.com/phg1024/abra.git
 cd abra
 python3 install/doctor.py
 ```
-
-需要 macOS 14 或更新版本。没有 `git` 或 `/usr/bin/python3` 的话，先装 Command Line Tools：运行 `xcode-select --install`（**USER**：系统会弹窗让用户确认）。
 
 ## 1. 后台服务
 
@@ -38,13 +38,13 @@ sh install/install.sh
 
 ## 2. Agent 的 hook
 
-Claude Code（命令行和桌面版）：
+Claude Code（用户用它才装；命令行和桌面版）：
 
 ```sh
 python3 install/install_hooks.py
 ```
 
-把 Abra 的 hook 加进 `~/.claude/settings.json`，文件里其他内容不动。第一次运行会在旁边存一份备份（`settings.json.bak-YYYYMMDD`）。之后新开的会话会用上这些 hook，已经开着的会话要重开一次。对应检查：`claude-hooks`。
+把 Abra 的 hook 加进 `~/.claude/settings.json`，文件里其他内容不动。运行时会在旁边存一份备份（`settings.json.bak-YYYYMMDD`，每天最多一份）。之后新开的会话会用上这些 hook，已经开着的会话要重开一次。对应检查：`claude-hooks`。
 
 Codex（只有用户用 Codex 时才需要）：
 
@@ -69,23 +69,25 @@ python3 install/install_hooks.py --codex
 brew install arduino-cli
 arduino-cli config add board_manager.additional_urls \
   https://github.com/earlephilhower/arduino-pico/releases/download/global/package_rp2040_index.json
-arduino-cli core update-index && arduino-cli core install rp2040:rp2040
-arduino-cli lib install FastLED LovyanGFX ArduinoJson
+arduino-cli core update-index && arduino-cli core install rp2040:rp2040@6.4.0
+arduino-cli lib install FastLED@3.10.5 LovyanGFX@1.2.25 ArduinoJson@7.4.3
 ```
 
-没有 Homebrew 的话，先问用户要不要装，或者从 https://arduino.github.io/arduino-cli/ 下载 arduino-cli。对应检查：`firmware-tools`。
+固件就是用这几个版本编译和测试的。没有 Homebrew 的话，从 https://arduino.github.io/arduino-cli/ 下载 arduino-cli；装 Homebrew 要管理员密码，所以那一步是 **USER**。对应检查：`firmware-tools`。
 
 ### 4b. 还没有固件的新板子
 
-**USER**：拔下键盘，用镊子或跳线帽把板子上 **JP1（BOOT）** 的两个焊盘短接，保持短接的同时插上 USB。Finder 里会出现一个叫 `RP2350` 的盘。键盘里已经有 Abra 固件的话跳过这一步，刷写时会通过 USB 自动重启进刷写模式。
+芯片里什么都没有的板子，插上后 Finder 里会自己出现一个叫 `RP2350` 的盘。没出现（或者它的固件一直连不上）的话，**USER**：拔下键盘，用镊子或跳线帽把板子上 **JP1（BOOT）** 的两个焊盘短接，保持短接的同时插上 USB，`RP2350` 盘就会出现。键盘里已经有 Abra 固件的话跳过这一步，刷写时会通过 USB 自动重启进刷写模式。
 
 ### 4c. 刷写
 
 ```sh
 launchctl bootout gui/$(id -u)/dev.abra.agentdeck   # 后台服务占着键盘的串口，先停掉
 sh firmware/build.sh v2 flash                       # 编译，然后拷到 RP2350 盘或者通过 USB 上传
-sh install/install.sh                               # 重新启动后台服务
+sh install/install.sh                               # 重新启动后台服务：刷写失败了也要运行
 ```
+
+`build.sh` 会往它找到的第一个 `/dev/cu.usbmodem*` 上传，先把别的开发板拔掉。
 
 键盘会自己重启。跑一下自检：`keypad` 和 `firmware` 应该通过，`mic` 应该能找到「Abra Mic」。这份固件是给 3.5 寸屏的。
 
@@ -96,7 +98,7 @@ sh app/build.sh
 open ~/Applications/Abra.app
 ```
 
-编译菜单栏 app（需要 Command Line Tools 或 Xcode），装到 `~/Applications`。之后它会开机自动打开。对应检查：`app`、`app-running`。
+编译菜单栏 app（需要 Swift 6：Xcode 16 或它的 Command Line Tools），装到 `~/Applications`。之后它会开机自动打开。对应检查：`app`、`app-current`、`app-running`。
 
 ## 6. 完成
 
@@ -111,12 +113,15 @@ open ~/Applications/Abra.app
 ```sh
 git pull
 sh install/install.sh
-python3 install/doctor.py      # 它会告诉你 app 或固件要不要重新编译
+python3 install/install_hooks.py            # 第 2 步用过 --codex 的话也再跑一遍：hook 有变化时更新
+python3 install/doctor.py                   # 它会告诉你 app 或固件要不要重新编译
 ```
 
-自检说固件落后的话，做第 4c 步。`app/` 有更新时，用 `sh app/build.sh` 重新编译 app。
+`firmware` 没通过就做第 4c 步。`app-current` 没通过就运行 `sh app/build.sh`，然后退出 Abra 再打开。
 
 ## 卸载
+
+先退出 Abra（菜单栏图标 › 退出）。然后：
 
 ```sh
 python3 install/install_hooks.py --remove
@@ -125,7 +130,7 @@ sh install/install.sh --remove
 rm -rf ~/Applications/Abra.app
 ```
 
-`~/.config/agentdeck/` 里的设置和 `~/.local/share/agentdeck/` 里的文件会留着，想清干净就一起删掉。
+**USER**：如果「系统设置 › 通用 › 登录项」里还有 Abra，把它删掉。下面这些会留着，想清干净就一起删掉：`~/.config/agentdeck/`（设置）、`~/.local/share/agentdeck/`、`~/.local/bin/agentdeck-hook`、`~/Library/Logs/agentdeck.log`，以及 Claude Code 和 Codex 设置文件旁边的 `settings.json.bak-*` / `hooks.json.bak-*` 备份。
 
 ## 检查没通过时
 
@@ -137,4 +142,6 @@ rm -rf ~/Applications/Abra.app
 | `mic` | 拔下键盘再插上。还是没有：重新刷固件（4c） |
 | `claude-hooks` | `python3 install/install_hooks.py`，然后重开 Claude Code 会话 |
 | `codex-hooks` | 照第 2 步加 `--codex`，并让用户重新信任 hook（hook 有改动时 Codex 会再问一次） |
+| `service-loaded` | `sh install/install.sh`。如果它提到另一个 agentdeck 服务，先停掉那个 |
 | `app` | `sh app/build.sh`；没有 `swift` 的话运行 `xcode-select --install` |
+| `app-current` | `sh app/build.sh`，然后退出 Abra 再打开 |

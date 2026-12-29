@@ -38,9 +38,10 @@ need you come first: waiting, then errors, then done, then working and idle.
 - **Turn the knob**: move the selection (the selected card is filled with colour).
 - **Press the knob**: open the selected session. Press again to go back.
 
-Opening a session also brings its window forward on the Mac. Viewing it for 1.5 seconds marks it as seen.
+For a Claude desktop or Codex session, selecting it (opening it, or resting on its card for a moment) also brings
+its window forward on the Mac. A session you open for 1.5 seconds or more counts as seen once you leave it.
 
-**More than eight sessions**: turn the knob past the last card to show the next eight. The keys and lights follow
+**More than eight sessions**: hold the knob down for a moment, or turn it past the last card, to show the next eight. The keys and lights follow
 the page. After 15 seconds untouched, Abra goes back to the first page. It shows up to 16 sessions.
 
 ## Read a reply
@@ -53,19 +54,24 @@ An open session shows the agent's latest reply, with headings, bold, code and li
 
 ## Answer
 
-When a session needs your permission, Abra selects it for you. Its card turns amber with a gold star, and
-Approve and Deny light up.
+When a session needs your permission, Abra selects it and shows the request full screen, under an amber title bar
+with a gold star. Approve and Deny light up fully.
 
 - **Approve** (green): allow this once.
 - **Deny** (red): refuse.
+- **1–3**: pick one of the choices on the screen (allow once, always allow, deny), then press **Return** or the knob.
+
+Return or the knob on its own does nothing until you have picked a choice, so a stray Return can't allow anything.
+When nothing is waiting, Approve types Tab and Deny types Escape (which stops a running Claude Code turn).
 
 A press in the first moment after a request appears is ignored, so you see it before you answer.
 
 **When an agent offers 2 to 4 choices:**
 
-- Press **1–4** to pick one. The keys light in the same colours as the choices on the screen.
+- Press **1–4** to pick one, then **Return** to send it. The keys light in the same colours as the choices on the
+  screen; the one you picked is the brightest.
 - Or turn the knob to a choice and press it.
-- For questions that allow several answers, press **Return** when you're done.
+- For questions that allow several answers, press each number you want, then **Return**.
 - Press **Esc** to answer on the Mac instead.
 
 ## Talk
@@ -73,7 +79,7 @@ A press in the first moment after a request appears is ignored, so you see it be
 Abra has a built-in microphone. Connected to a Mac, it shows up as a USB microphone named "Abra Mic", for calls
 and dictation alike.
 
-1. Slide the mic switch on; the blue light comes on. With the switch off, the Mac hears nothing.
+1. Slide the mic switch on; the status light next to it comes on. With the switch off, the mic is not even clocked, and the Mac hears only silence.
 2. Holding **Talk** is the same as holding the right Control key. Set your dictation app to "hold right Control
    to talk", then hold Talk to speak and let go to stop.
 3. Press **Return** to send what you dictated.
@@ -95,7 +101,7 @@ dictate, give the key another job in the Abra app.
 
 - **Brightness**: in a dark room, the screen and key lights dim.
 - **Standby**: after 15 minutes untouched, the key lights turn off and the screen dims. Press any key or turn the
-  knob to wake it; that first touch only wakes it. A new permission request wakes it by itself.
+  knob to wake it; that first touch only wakes it. A permission request you can answer on the keypad wakes it by itself.
 
 ## Without the Mac service
 
@@ -114,6 +120,9 @@ the same colours as the keys. Choose "Open Abra…" for settings:
 
 ## Supported agents
 
-- **Claude Code** (command line and desktop app): everything above.
+- **Claude Code desktop app**: everything above.
+- **Claude Code in a terminal**: cards, states and replies. Permission requests and questions are answered in the
+  terminal, and there is no window to jump to.
 - **Codex** (command line and desktop app): cards, states, opening a session, jumping to its window, and approve
-  or deny from the keypad. Choice questions from Codex can't be answered on the keypad yet.
+  or deny from the keypad (jumping opens the thread in the Codex app). Choice questions from Codex can't be answered
+  on the keypad yet.

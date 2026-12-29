@@ -18,7 +18,7 @@ struct AbraApp: App {
         }
         .windowResizability(.contentMinSize)
 
-        MenuBarExtra {   // the menu bar (docs/visual-language.md: the template logo; it fills in when one waits)
+        MenuBarExtra {   // the menu bar: the logo drawn in colour, its dots the sessions in keypad order (docs/visual-language.md)
             MenuBarMenu().environmentObject(model)
         } label: {
             Image(nsImage: menuBarImage(lights: model.status.lights, waiting: !model.status.waiting.isEmpty,

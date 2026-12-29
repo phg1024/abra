@@ -70,6 +70,19 @@ def hook_cmds(path):
     return out
 
 
+def launchd_label():
+    m = re.search(r"^LABEL=(\S+)", (REPO / "install/install.sh").read_text(), re.M)
+    return m.group(1) if m else "agentdeck"
+
+
+def app_source_hash():
+    """the same hash app/build.sh writes into the app's Info.plist"""
+    pkg = REPO / "app" / "Abra"
+    files = sorted([pkg / "Package.swift"] + [p for p in (pkg / "Sources").rglob("*") if p.is_file()],
+                   key=lambda p: str(p.relative_to(pkg)).encode())
+    return hashlib.sha256(b"".join(p.read_bytes() for p in files)).hexdigest()[:16]
+
+
 def firmware_version():
     m = re.search(r'static const char \*FW = "([0-9.]+)"', (REPO / "firmware/agentkeypad/agentkeypad.ino").read_text())
     return m.group(1) if m else None
@@ -94,8 +107,11 @@ def main():
     fresh = sha(SHARE / "agentdeck.py") == sha(REPO / "daemon/agentdeck.py") and sha(HOOK) == sha(REPO / "daemon/agentdeck-hook")
     check("service-current", fresh if installed else None, "installed service matches this checkout",
           "sh install/install.sh   (copies the current version and restarts it)")
-    loaded = "agentdeck" in run("launchctl", "list")
-    check("service-loaded", loaded, "background service loaded in launchd", "sh install/install.sh")
+    label = launchd_label()
+    agents = re.findall(r"\S*agentdeck\S*", run("launchctl", "list"))
+    check("service-loaded", label in agents, f"background service loaded in launchd ({label})", "sh install/install.sh",
+          detail=f"other agentdeck services running: {', '.join(a for a in agents if a != label)} - stop them "
+                 "(launchctl bootout gui/$(id -u)/<label>) so only one uses the port" if any(a != label for a in agents) else "")
     st = state()
     check("service-answers", st is not None, f"background service answers on 127.0.0.1:{PORT}",
           "sh install/install.sh, then look at ~/Library/Logs/agentdeck.log")
@@ -104,10 +120,12 @@ def main():
     claude_dir = (HOME / ".claude").exists() or shutil.which("claude")
     ch = hook_cmds(HOME / ".claude" / "settings.json") or {}
     need = {"PermissionRequest", "PreToolUse", "Stop", "SessionStart", "UserPromptSubmit", "Notification"}
-    check("claude-hooks", (need <= set(ch)) if claude_dir else None,
+    ask = any("--ask" in c for c in ch.get("PreToolUse", []))
+    check("claude-hooks", (need <= set(ch) and ask) if claude_dir else None,
           "Claude Code hooks in ~/.claude/settings.json" + ("" if claude_dir else " (Claude Code not found)"),
           "python3 install/install_hooks.py", required=bool(claude_dir),
-          detail="missing: " + ", ".join(sorted(need - set(ch))) if claude_dir and not need <= set(ch) else "")
+          detail="missing: " + ", ".join(sorted(need - set(ch)) + ([] if ask else ["PreToolUse --ask"]))
+          if claude_dir and not (need <= set(ch) and ask) else "")
     codex = shutil.which("codex") or (HOME / ".codex").exists() or Path("/Applications/Codex.app").exists()
     xh = hook_cmds(HOME / ".codex" / "hooks.json") or {}
     check("codex-hooks", ("PermissionRequest" in xh and "Stop" in xh) if codex else None,
@@ -132,7 +150,10 @@ def main():
           required=False)
 
     # 5. the app
-    check("app", APP.exists(), "Abra.app in ~/Applications", "sh app/build.sh   (needs Xcode or the Command Line Tools)")
+    check("app", APP.exists(), "Abra.app in ~/Applications", "sh app/build.sh   (needs Swift 6: Xcode 16 or its Command Line Tools)")
+    built = run("/usr/libexec/PlistBuddy", "-c", "Print :AbraSourceHash", str(APP / "Contents/Info.plist")).strip() if APP.exists() else ""
+    check("app-current", (built == app_source_hash()) if APP.exists() else None,
+          "installed app matches this checkout", "sh app/build.sh, then quit and reopen Abra")
     running = bool(run("pgrep", "-x", "Abra").strip())
     check("app-running", running if APP.exists() else None, "Abra app running (menu bar icon)",
           "open ~/Applications/Abra.app", required=False)
