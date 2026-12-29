@@ -52,6 +52,8 @@ An open session shows the agent's latest reply, with headings, bold, code and li
 - **Press another number**: switch to that session.
 - **Press the same number, or the knob**: back to the overview.
 
+While you are in a session, every session keeps its number. The overview reorders when you go back.
+
 ## Answer
 
 When a session needs your permission, Abra selects it and shows the request full screen, under an amber title bar

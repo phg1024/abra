@@ -45,7 +45,7 @@ LGFX_Sprite canvas(&lcd);
 bool useCanvas = false;
 #endif
 
-static const char *FW = "0.69";
+static const char *FW = "0.70";
 
 // Watchdog (RP2040): if loop() stops for WDT_MS the chip reboots by itself. Before each step loop() writes a
 // breadcrumb into a watchdog scratch register, which survives that reboot; hello then reports where it stopped.
@@ -575,10 +575,37 @@ void noteShown() {
   }
 }
 
+// The order the Mac sent last (session ids, its priority order) and whether the keypad is holding an older one
+// (user, 12-28: while you are in a session, its number must not change; once you are back, the rest may move).
+int wantOrder[MAXS];
+int nWant = 0;
+bool orderHeld = false;
+
+// put slots[] in this order of session ids; sessions not in it keep their relative order after those that are
+void applyOrder(const int *order, int n) {
+  static Slot tmp[MAXS];
+  bool used[MAXS] = {};
+  int k = 0;
+  for (int j = 0; j < n; j++)
+    for (int i = 0; i < nslots; i++)
+      if (!used[i] && slots[i].n == order[j]) {
+        tmp[k++] = slots[i];
+        used[i] = true;
+        break;
+      }
+  for (int i = 0; i < nslots; i++)
+    if (!used[i]) tmp[k++] = slots[i];
+  for (int i = 0; i < nslots; i++) slots[i] = tmp[i];
+}
+
 void onState(JsonArray arr) {
   String oldRids[MAXS + 1];
-  for (int i = 0; i < nslots; i++)
+  int oldOrder[MAXS];
+  int nOld = nslots;
+  for (int i = 0; i < nslots; i++) {
+    oldOrder[i] = slots[i].n;
     if (slots[i].n >= 1 && slots[i].n <= MAXS) oldRids[slots[i].n] = slots[i].rid;
+  }
   nslots = 0;
   String newWaiting;
   for (JsonObject o : arr) {
@@ -599,6 +626,14 @@ void onState(JsonArray arr) {
     if (s.waiting && s.rid.length() && s.n >= 1 && s.n <= MAXS && s.rid != oldRids[s.n] && !newWaiting.length())
       newWaiting = String(s.n);
   }
+  nWant = nslots;
+  for (int i = 0; i < nslots; i++) wantOrder[i] = slots[i].n;
+#if defined(BOARD_V2)
+  if (zoomed) {                    // in a session: every session keeps its key; new ones go at the end
+    applyOrder(oldOrder, nOld);
+    orderHeld = true;
+  }
+#endif
   if (page >= npages()) page = npages() - 1;
   fixSelection(newWaiting);
   if (newWaiting.length()) {      // a request to answer: wake up for it
@@ -2938,6 +2973,17 @@ void setup() {
 }
 
 void loop() {
+#if defined(BOARD_V2)
+  if (orderHeld && !zoomed) {      // back in the overview: the Mac's order now
+    orderHeld = false;
+    applyOrder(wantOrder, nWant);
+    Slot *cur = slotByN(sel);
+    if (cur) page = (posOf(sel) - 1) / 8;   // stay on the page of the session you just left
+    if (page >= npages()) page = npages() - 1;
+    noteShown();
+    dirty = true;
+  }
+#endif
 #if defined(ARDUINO_ARCH_RP2040)
   // core 1 has stopped scanning for 1.5 s: stop here and let the watchdog reboot (hello then says crumb 9)
   static uint32_t scansSeen = 0, scansAt = 0;
