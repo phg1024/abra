@@ -14,8 +14,8 @@ keypad without switching windows.
 2. Open the Abra app. Once the keypad is connected, the Abra icon appears in the menu bar.
 3. Use Claude Code or Codex as usual. Each session gets its own card on the screen.
 
-> The first time on a Mac, install the background service and the hooks: see "Quick start" in the
-> [README](../README.md).
+> The first time on a Mac, install the Abra app and the agents' hooks: see [SETUP.md](SETUP.md). The app is what
+> connects the agents to the keypad, so keep it running (it opens at login, in the menu bar).
 
 ## The lights
 
@@ -105,7 +105,7 @@ dictate, give the key another job in the Abra app.
 - **Standby**: after 15 minutes untouched, the key lights turn off and the screen dims. Press any key or turn the
   knob to wake it; that first touch only wakes it. A permission request you can answer on the keypad wakes it by itself.
 
-## Without the Mac service
+## Without the Abra app
 
 Abra also works as a plain keypad: 1–8 type numbers, Approve is Tab, Deny and Esc are Escape, Delete is Backspace,
 Space is Space, Return is Return, and the knob scrolls like a mouse wheel. The screen shows what each key types.
@@ -120,6 +120,8 @@ the same colours as the keys. Choose "Open Abra…" for settings:
 - **Colours**: key light brightness and colours.
 - **Status**: whether the keypad is connected, the language (English or Chinese), and opening at login. The keypad's
   screen uses the same language; session names and the agents' own text stay as they are.
+
+Quitting Abra disconnects the keypad from the agents: they ask in their own dialogs again until you open it.
 
 ## Supported agents
 

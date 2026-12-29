@@ -30,7 +30,7 @@ The screen colours are the LED hues, a little lighter, because an LED under a cl
 same numbers on a screen. Keep the pairs together: change one, change the other.
 
 The LED values on this page are the defaults in two places with the same numbers: the daemon's `DEFAULT_LOOK`
-(`daemon/agentdeck.py`) and the firmware's `LedCfg` (0.68, used until the Mac sends its look). Change both.
+(`app/Abra/Sources/AgentDeck/Deck.swift`) and the firmware's `LedCfg` (0.68, used until the Mac sends its look). Change both.
 
 ### The page
 
@@ -190,7 +190,7 @@ state.
 | Place | File |
 |---|---|
 | Keypad screen | `firmware/agentkeypad/agentkeypad.ino` (BOARD_V2 palette, `gradTitle`, `drawOverview`, `drawPrompt`) |
-| Key LEDs | `~/.config/agentdeck/look.json` through `daemon/agentdeck.py` (`DEFAULT_LOOK`); the same defaults in the firmware (`LedCfg`) |
+| Key LEDs | `~/.config/agentdeck/look.json` through the Abra app's daemon (`DEFAULT_LOOK` in `app/Abra/Sources/AgentDeck/Deck.swift`); the same defaults in the firmware (`LedCfg`) |
 | Mac app | `app/Abra/Sources/Abra/Theme.swift`, `AppIcon.icns` |
 | Logo files | `docs/visual-language/` |
 | Web page | `docs/index.html` (phg1024.github.io/abra) |

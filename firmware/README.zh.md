@@ -4,8 +4,8 @@
 
 `agentkeypad/agentkeypad.ino` 负责扫描 15 键矩阵和 EC11 旋钮，驱动 15 颗 SK6812MINI-E 按键灯和状态灯，画屏幕
 （LovyanGFX，`display.h`），把 PDM 麦克风作为 48 kHz 的 USB 麦克风输出（"Abra Mic"，`usbmic*.c`），读取光线传感器和
-麦克风开关，并通过 USB 串口用 JSON 行和 Mac 上的 agentdeck 守护进程通信（协议写在这个 sketch 和 `daemon/agentdeck.py`
-的开头）。每个键的功能和按键颜色由守护进程下发（`~/.config/agentdeck/keymap.json`、`look.json`，或 Abra 应用），所以
+麦克风开关，并通过 USB 串口用 JSON 行和 Mac 上 Abra app 里的 agentdeck 守护进程通信（协议写在这个 sketch 和
+`app/Abra/Sources/AgentDeck/Deck.swift` 的开头）。每个键的功能和按键颜色由守护进程下发（`~/.config/agentdeck/keymap.json`、`look.json`，或 Abra 应用），所以
 改键或改颜色都不用重新烧录。
 
 旋钮：转动时移动选中的会话（某个会话全屏时是滚动；有选项时在选项之间移动；没有 Mac 时是鼠标滚轮）。短按把选中的会话全屏打开，
@@ -29,9 +29,9 @@ arduino-cli lib install FastLED LovyanGFX ArduinoJson
 
 ```
 sh firmware/build.sh v2                        # 编译
-launchctl bootout gui/$(id -u)/dev.abra.agentdeck   # 守护进程占着串口；烧录时先停掉它
+pkill -x Abra                                  # Abra（守护进程）占着串口；烧录时先退出它
 sh firmware/build.sh v2 flash                  # 编译 + 烧录程序（大约 10 秒）
-sh install/install.sh                          # 重新启动守护进程
+open ~/Applications/Abra.app                   # 再打开它
 ```
 
 字库（Noto Sans SC 和 JetBrains Mono，大约 7.7 MB）不编进程序：`tools/fontblob.py` 把 `agentkeypad/cjk_*.h` 里的字形表打包成一块数据，放在闪存 8 MB 处，`agentkeypad/fonts_blob.h` 记下它的 CRC。`build.sh v2 fonts` 写字库（大约 2 分钟：bootrom 每秒只写约 65 KB），只要写一次，字库改了才再写；`build.sh v2 all` 先写程序再写字库。没有字库的键盘开机时显示「No fonts in flash」，只能用内置字体显示英文；它的 hello 里带 `"fonts"`（ok / missing / other），`install/doctor.py` 会检查。烧录时 `build.sh` 先在串口上做一次 1200 波特率的触发，让正在运行的板子重启成 `RP2350` 盘，再把 UF2 拷进去。

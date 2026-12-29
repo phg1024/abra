@@ -49,7 +49,7 @@ struct ContentView: View {
                 Text("Abra").font(.system(size: 20, weight: .bold)).foregroundStyle(Theme.text)
                 Spacer()
                 StatePill(text: model.keypadConnected ? tr("已连接 · 固件 ", "Connected · firmware ") + (model.status.fw ?? "?")
-                                                      : model.daemonUp ? tr("键盘没连上", "Keypad not connected") : tr("守护进程没在运行", "Daemon not running"),
+                                                      : model.daemonUp ? tr("键盘没连上", "Keypad not connected") : tr("服务没在运行", "Service not running"),
                           color: model.keypadConnected ? Theme.blue : Theme.idle)
             }
             .padding(.horizontal, 18).padding(.vertical, 10)
@@ -78,7 +78,7 @@ struct ColorsView: View {
         if model.look != nil {
             form
         } else {
-            ContentUnavailableView(tr("没有设置可改", "No settings to change"), systemImage: "paintpalette", description: Text(model.error ?? tr("连接守护进程…", "Connecting to the daemon…")))
+            ContentUnavailableView(tr("没有设置可改", "No settings to change"), systemImage: "paintpalette", description: Text(model.error ?? tr("连接中…", "Connecting…")))
         }
     }
 
@@ -193,7 +193,12 @@ struct StatusView: View {
     var body: some View {
         Form {
             Section(tr("键盘", "Keypad")) {
-                row(tr("连接", "Connection"), model.keypadConnected ? tr("已连接", "Connected") : (model.daemonUp ? tr("没连上", "Not connected") : tr("守护进程没在运行", "Daemon not running")))
+                row(tr("连接", "Connection"), model.keypadConnected ? tr("已连接", "Connected") : (model.daemonUp ? tr("没连上", "Not connected") : tr("服务没在运行", "Service not running")))
+                if !model.daemonUp, let p = DaemonHost.shared.problem {   // another daemon holds the port
+                    Text(tr("服务没启动：\(p)。退出别的 Abra 或旧的 agentdeck 服务（sh install/install.sh 会移除它），Abra 每 5 秒重试。",
+                            "The service did not start: \(p). Quit the other Abra or the old agentdeck service (sh install/install.sh removes it); Abra tries again every 5 s."))
+                        .font(.caption).foregroundStyle(Theme.red)
+                }
                 row(tr("固件", "Firmware"), model.status.fw ?? "—")
                 row(tr("供电", "Supply"), model.status.vsys.map { String(format: "%.2f V", Double($0) / 1000) } ?? "—")
                 row(tr("麦克风开关", "Mic switch"), model.status.mic.map { $0 ? tr("开", "On") : tr("关", "Off") } ?? "—")

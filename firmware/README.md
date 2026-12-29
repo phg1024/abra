@@ -5,7 +5,7 @@
 `agentkeypad/agentkeypad.ino` scans the 15-key matrix and the EC11 knob, drives the 15 SK6812MINI-E key lights and
 the status light, draws the screen (LovyanGFX, `display.h`), streams the PDM microphone as a 48 kHz USB microphone
 ("Abra Mic", `usbmic*.c`), reads the light sensor and the mic switch, and talks JSON lines over USB serial to the
-agentdeck daemon on the Mac (protocol: top of the sketch and of `daemon/agentdeck.py`). What each key does and the
+agentdeck daemon in the Abra app on the Mac (protocol: top of the sketch and of `app/Abra/Sources/AgentDeck/Deck.swift`). What each key does and the
 key colours come from the daemon (`~/.config/agentdeck/keymap.json`, `look.json`, or the Abra app), so changing a
 key or a colour needs no reflash.
 
@@ -33,9 +33,9 @@ Tested with rp2040:rp2040 6.4.0, FastLED 3.10.5, LovyanGFX 1.2.25, ArduinoJson 7
 
 ```
 sh firmware/build.sh v2                        # compile
-launchctl bootout gui/$(id -u)/dev.abra.agentdeck   # the daemon holds the serial port; stop it while flashing
+pkill -x Abra                                  # Abra (the daemon) holds the serial port; quit it while flashing
 sh firmware/build.sh v2 flash                  # compile + flash the program (about 10 s)
-sh install/install.sh                          # start the daemon again
+open ~/Applications/Abra.app                   # start it again
 ```
 
 The fonts (Noto Sans SC and JetBrains Mono, about 7.7 MB) are not compiled into the program: `tools/fontblob.py`

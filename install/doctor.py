@@ -6,7 +6,8 @@
 
 Read-only: it changes nothing. Exit code 0 when every required check passes, 1 otherwise. Checks that only matter
 for an optional part (Codex, flashing firmware) are reported but never fail the run unless that part is in use.
-Standard library only.
+Standard library only. Abra.app is the service (12-29: it was a Python launchd agent until then): it answers the
+hooks on 127.0.0.1:47823 and ships the hook command, Abra.app/Contents/MacOS/agentdeck-hook.
 """
 import hashlib
 import json
@@ -20,11 +21,11 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parent.parent
 HOME = Path.home()
-SHARE = HOME / ".local" / "share" / "agentdeck"
-HOOK = HOME / ".local" / "bin" / "agentdeck-hook"
 CONF = Path(os.environ.get("AGENTDECK_DIR", HOME / ".config" / "agentdeck"))
 PORT = int(os.environ.get("AGENTDECK_PORT", "47823"))
 APP = HOME / "Applications" / "Abra.app"
+HOOK = APP / "Contents" / "MacOS" / "agentdeck-hook"
+OLD = [HOME / ".local" / "share" / "agentdeck", HOME / ".local" / "bin" / "agentdeck-hook"]   # the Python service's files
 
 results = []
 
@@ -40,10 +41,6 @@ def run(*cmd):
         return subprocess.run(cmd, capture_output=True, text=True, timeout=30).stdout
     except (OSError, subprocess.TimeoutExpired):
         return ""
-
-
-def sha(p):
-    return hashlib.sha256(p.read_bytes()).hexdigest() if p.exists() else None
 
 
 def state():
@@ -70,11 +67,6 @@ def hook_cmds(path):
     return out
 
 
-def launchd_label():
-    m = re.search(r"^LABEL=(\S+)", (REPO / "install/install.sh").read_text(), re.M)
-    return m.group(1) if m else "agentdeck"
-
-
 def app_source_hash():
     """the same hash app/build.sh writes into the app's Info.plist"""
     pkg = REPO / "app" / "Abra"
@@ -97,41 +89,48 @@ def main():
     mac = run("sw_vers", "-productVersion").strip()
     check("macos", bool(mac) and vtuple(mac) >= (14,), f"macOS 14 or later (found {mac or 'not macOS'})",
           "Abra needs macOS 14 (Sonoma) or later.")
-    check("python", Path("/usr/bin/python3").exists(), "/usr/bin/python3 (runs the background service)",
-          "Install the Command Line Tools: xcode-select --install")
+    check("swift", bool(shutil.which("swift")), "Swift toolchain (builds Abra)",
+          "Install Xcode 16 or later, or its Command Line Tools: xcode-select --install", required=not APP.exists())
 
-    # 2. the background service (daemon) and the hook script
-    installed = (SHARE / "agentdeck.py").exists() and os.access(HOOK, os.X_OK)
-    check("service-files", installed, "background service and hook script installed",
-          "sh install/install.sh")
-    fresh = sha(SHARE / "agentdeck.py") == sha(REPO / "daemon/agentdeck.py") and sha(HOOK) == sha(REPO / "daemon/agentdeck-hook")
-    check("service-current", fresh if installed else None, "installed service matches this checkout",
-          "sh install/install.sh   (copies the current version and restarts it)")
-    label = launchd_label()
+    # 2. the app: it is the background service, and it ships the hook command
+    check("app", APP.exists() and os.access(HOOK, os.X_OK), "Abra.app in ~/Applications, with its hook command",
+          "sh install/install.sh   (builds the app and opens it; needs Swift 6: Xcode 16 or its Command Line Tools)")
+    built = run("/usr/libexec/PlistBuddy", "-c", "Print :AbraSourceHash", str(APP / "Contents/Info.plist")).strip() if APP.exists() else ""
+    check("app-current", (built == app_source_hash()) if APP.exists() else None,
+          "installed app matches this checkout", "sh app/build.sh   (restarts a running Abra on the new build)")
     agents = re.findall(r"\S*agentdeck\S*", run("launchctl", "list"))
-    check("service-loaded", label in agents, f"background service loaded in launchd ({label})", "sh install/install.sh",
-          detail=f"other agentdeck services running: {', '.join(a for a in agents if a != label)} - stop them "
-                 "(launchctl bootout gui/$(id -u)/<label>) so only one uses the port" if any(a != label for a in agents) else "")
+    leftovers = [str(p) for p in OLD if p.exists()]
+    check("old-service", not agents and not leftovers, "no old agentdeck launchd service (Abra.app is the service now)",
+          "sh install/install.sh   (stops and removes it)",
+          detail=", ".join(agents + leftovers) if agents or leftovers else "")
+    running = bool(run("pgrep", "-x", "Abra").strip())
+    check("app-running", running if APP.exists() else None, "Abra running (menu bar icon)", "open ~/Applications/Abra.app")
     st = state()
-    check("service-answers", st is not None, f"background service answers on 127.0.0.1:{PORT}",
-          "sh install/install.sh, then look at ~/Library/Logs/agentdeck.log")
+    check("service-answers", st is not None, f"Abra answers the hooks on 127.0.0.1:{PORT}",
+          "open ~/Applications/Abra.app, then look at ~/Library/Logs/agentdeck.log (another program on the port?)")
 
     # 3. agent hooks
     claude_dir = (HOME / ".claude").exists() or shutil.which("claude")
     ch = hook_cmds(HOME / ".claude" / "settings.json") or {}
     need = {"PermissionRequest", "PreToolUse", "Stop", "SessionStart", "UserPromptSubmit", "Notification"}
     ask = any("--ask" in c for c in ch.get("PreToolUse", []))
-    check("claude-hooks", (need <= set(ch) and ask) if claude_dir else None,
-          "Claude Code hooks in ~/.claude/settings.json" + ("" if claude_dir else " (Claude Code not found)"),
+    stale = sorted({c.split(" ")[0] for cs in ch.values() for c in cs if c.split(" ")[0] != str(HOOK)})
+    ok = need <= set(ch) and ask and not stale
+    check("claude-hooks", ok if claude_dir else None,
+          "Claude Code hooks in ~/.claude/settings.json run Abra's hook" + ("" if claude_dir else " (Claude Code not found)"),
           "python3 install/install_hooks.py", required=bool(claude_dir),
-          detail="missing: " + ", ".join(sorted(need - set(ch)) + ([] if ask else ["PreToolUse --ask"]))
-          if claude_dir and not (need <= set(ch) and ask) else "")
+          detail="; ".join(x for x in ("missing: " + ", ".join(sorted(need - set(ch)) + ([] if ask else ["PreToolUse --ask"]))
+                                       if not (need <= set(ch) and ask) else "",
+                                       "not Abra's hook: " + ", ".join(stale) if stale else "") if x)
+          if claude_dir and not ok else "")
     codex = shutil.which("codex") or (HOME / ".codex").exists() or Path("/Applications/Codex.app").exists()
     xh = hook_cmds(HOME / ".codex" / "hooks.json") or {}
-    check("codex-hooks", ("PermissionRequest" in xh and "Stop" in xh) if codex else None,
+    xstale = sorted({c.split(" ")[0] for cs in xh.values() for c in cs if c.split(" ")[0] != str(HOOK)})
+    check("codex-hooks", ("PermissionRequest" in xh and "Stop" in xh and not xstale) if codex else None,
           "Codex hooks in ~/.codex/hooks.json" + ("" if codex else " (Codex not found)"),
           "python3 install/install_hooks.py --codex, then the user trusts them once: /hooks in the Codex CLI, "
-          "or Settings > Hooks in the Codex app", required=False)
+          "or Settings > Hooks in the Codex app", required=False,
+          detail="not Abra's hook: " + ", ".join(xstale) if codex and xstale else "")
 
     # 4. the keypad
     kp = (st or {}).get("keypad") or {}
@@ -139,30 +138,21 @@ def main():
     boot_drive = Path("/Volumes/RP2350").exists()
     fix = ("The keypad has no firmware yet (RP2350 drive is mounted): flash it, see SETUP step 4."
            if boot_drive else "Plug the keypad in with a USB-C data cable. If the screen stays dark, flash it (SETUP step 4).")
-    check("keypad", connected if st else None, "keypad connected to the service", fix)
+    check("keypad", connected if st else None, "keypad connected to Abra", fix)
     want = firmware_version()
     have = kp.get("fw")
     check("firmware", (vtuple(have) >= vtuple(want)) if connected and want else None,
           f"keypad firmware up to date (keypad {have or '?'}, this checkout {want or '?'})",
-          "Flash it: SETUP step 4 (sh firmware/build.sh v2 flash, with the service stopped)")
+          "Flash it: SETUP step 4 (sh firmware/build.sh v2 flash, with Abra quit)")
     fonts = kp.get("fonts")      # firmware 0.69+: the fonts live in their own part of the flash
     check("fonts", (fonts == "ok") if connected and fonts else None,
           f"keypad fonts match this checkout ({fonts or '?'})",
-          "Flash the fonts: sh firmware/build.sh v2 fonts (about 2 minutes, with the service stopped)")
+          "Flash the fonts: sh firmware/build.sh v2 fonts (about 2 minutes, with Abra quit)")
     mic = "Abra Mic" in run("system_profiler", "SPAudioDataType") if connected else None
     check("mic", mic, "\"Abra Mic\" shows up as a microphone", "Unplug and replug the keypad; check its firmware.",
           required=False)
 
-    # 5. the app
-    check("app", APP.exists(), "Abra.app in ~/Applications", "sh app/build.sh   (needs Swift 6: Xcode 16 or its Command Line Tools)")
-    built = run("/usr/libexec/PlistBuddy", "-c", "Print :AbraSourceHash", str(APP / "Contents/Info.plist")).strip() if APP.exists() else ""
-    check("app-current", (built == app_source_hash()) if APP.exists() else None,
-          "installed app matches this checkout", "sh app/build.sh, then quit and reopen Abra")
-    running = bool(run("pgrep", "-x", "Abra").strip())
-    check("app-running", running if APP.exists() else None, "Abra app running (menu bar icon)",
-          "open ~/Applications/Abra.app", required=False)
-
-    # 6. tools to build the firmware (only needed to flash)
+    # 5. tools to build the firmware (only needed to flash)
     cli = shutil.which("arduino-cli")
     core = cli and "rp2040:rp2040" in run(cli, "core", "list")
     libs = run(cli, "lib", "list") if cli else ""

@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
-"""End-to-end check of the daemon + hook script with fake hook events (no Claude Code involved).
+"""End-to-end check of the daemon + hook with fake hook events (no Claude Code involved).
 
   python3 tests/test_flow.py
-Starts its own daemon on a spare port with a temporary token dir and AGENTDECK_WAIT_S=4.
+Builds the Swift package (app/Abra) and starts its own headless daemon (abrad, the same code Abra.app runs) on a
+spare port with a temporary token dir and AGENTDECK_WAIT_S=4; the hook is the agentdeck-hook the app ships.
+ABRA_BIN=<dir with abrad and agentdeck-hook> skips the build.
 """
 import json
 import os
@@ -15,7 +17,14 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent / "daemon"
+PKG = Path(__file__).resolve().parent.parent / "app" / "Abra"
+if os.environ.get("ABRA_BIN"):
+    BIN = Path(os.environ["ABRA_BIN"])
+else:
+    subprocess.run(["swift", "build", "--package-path", str(PKG), "--product", "abrad"], check=True)
+    subprocess.run(["swift", "build", "--package-path", str(PKG), "--product", "agentdeck-hook"], check=True)
+    BIN = Path(subprocess.run(["swift", "build", "--package-path", str(PKG), "--show-bin-path"], check=True,
+                              capture_output=True, text=True).stdout.strip())
 PORT = "47999"
 TMP = tempfile.mkdtemp(prefix="agentdeck-test-")
 CODEX_HOME = tempfile.mkdtemp(prefix="agentdeck-codex-")
@@ -36,7 +45,7 @@ def check(name, cond, detail=""):
 
 def hook(ev, env_extra=DESK, args=()):
     t = time.time()
-    r = subprocess.run(["/usr/bin/python3", "-I", str(ROOT / "agentdeck-hook"), *args], input=json.dumps(ev).encode(),
+    r = subprocess.run([str(BIN / "agentdeck-hook"), *args], input=json.dumps(ev).encode(),
                        capture_output=True, env=dict(ENV, **env_extra), timeout=30)
     return r.returncode, r.stdout.decode(), time.time() - t
 
@@ -80,7 +89,7 @@ def perm_in_background(sid="s1", env_extra=DESK):
     return th, box
 
 
-d = subprocess.Popen(["/usr/bin/python3", "-I", str(ROOT / "agentdeck.py"), "serve"], env=ENV,
+d = subprocess.Popen([str(BIN / "abrad")], env=ENV,
                      stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
 try:
     time.sleep(0.8)

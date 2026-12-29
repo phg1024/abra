@@ -6,4 +6,5 @@
 - **Asked how to use it?** [docs/GUIDE.md](docs/GUIDE.md) / [docs/GUIDE.zh.md](docs/GUIDE.zh.md).
 - **Building the hardware:** [docs/BUILD.md](docs/BUILD.md) / [docs/BUILD.zh.md](docs/BUILD.zh.md).
 - Docs come in pairs: `X.md` (English) and `X.zh.md` (Chinese). Change both together.
-- Tests (no keypad needed): `/usr/bin/python3 tests/test_flow.py`, `/usr/bin/python3 tests/test_states.py`.
+- Tests (no keypad needed): `/usr/bin/python3 tests/test_flow.py`, `/usr/bin/python3 tests/test_keypad.py`,
+  `swift test --package-path app/Abra`. The Mac side (the daemon and the hook) is Swift, in `app/Abra/`.

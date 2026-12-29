@@ -10,8 +10,8 @@
 #   sh firmware/build.sh pico flash                 compile and flash: copies the .uf2 to the RPI-RP2 drive if the
 #                                                   Pico is in BOOTSEL mode, else resets it over its USB port
 #   sh firmware/build.sh nano [/dev/cu.usbmodemX]   Nano ESP32: compile, and with a port upload over DFU
-# Stop the agentdeck daemon before flashing over USB (it holds the port):
-#   launchctl bootout gui/$(id -u)/dev.abra.agentdeck
+# Quit Abra (the agentdeck daemon) before flashing over USB (it holds the port):
+#   pkill -x Abra          and afterwards: open ~/Applications/Abra.app
 set -e
 cd "$(dirname "$0")"
 
@@ -24,7 +24,7 @@ to_bootsel_copy() {   # $1 the .uf2, $2 the drive's name
     [ -n "$PORT" ] || { echo "no board found: short JP1 (BOOT) while plugging it in, then run again"; exit 1; }
     stty -f "$PORT" 1200 2>/dev/null || true
     i=0; while [ ! -d "$VOL" ] && [ $i -lt 40 ]; do sleep 0.5; i=$((i + 1)); done
-    [ -d "$VOL" ] || { echo "the board did not show up as $2: stop the agentdeck service (it holds the port), or short JP1 while plugging it in"; exit 1; }
+    [ -d "$VOL" ] || { echo "the board did not show up as $2: quit Abra (it holds the port: pkill -x Abra), or short JP1 while plugging it in"; exit 1; }
     sleep 1
   fi
   SIZE=$(($(wc -c < "$1") / 2 / 1024))

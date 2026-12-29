@@ -2,9 +2,9 @@
 
 [English](session-states.md)
 
-守护进程（`daemon/agentdeck.py`）让每个会话始终处于且只处于一个 **phase**。事件只能沿下面的转换（`TRANSITIONS`）移动会话。
+守护进程（`app/Abra/Sources/AgentDeck/`，由 Abra app 运行）让每个会话始终处于且只处于一个 **phase**。事件只能沿下面的转换（`TRANSITIONS`）移动会话。
 某个 phase 没有对应转换的事件，什么也不改变。键盘上的排序（`RANK`）和颜色（`VIEW`）只由 phase 决定。
-`tests/test_states.py` 用每个事件检查每个 phase，并检查排序。
+`swift test --package-path app/Abra`（`Tests/AgentDeckTests/StatesTests.swift`）用每个事件检查每个 phase，并检查排序。
 
 ```mermaid
 stateDiagram-v2

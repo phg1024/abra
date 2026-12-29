@@ -26,7 +26,7 @@ Cadabra），两者共用一样东西：**金色星星**，意思是“魔法，
 
 屏幕颜色就是 LED 的色相，只是稍微亮一点，因为透明键帽下的 LED 看起来比屏幕上同样的数值要亮。两者要成对维护：改了一个，就要改另一个。
 
-这一页上的 LED 数值是两处的默认值，数字相同：守护进程的 `DEFAULT_LOOK`（`daemon/agentdeck.py`）和固件的 `LedCfg`
+这一页上的 LED 数值是两处的默认值，数字相同：守护进程的 `DEFAULT_LOOK`（`app/Abra/Sources/AgentDeck/Deck.swift`）和固件的 `LedCfg`
 （0.68，在 Mac 发来设置之前用它）。要改就两处一起改。
 
 ### 页面
@@ -169,7 +169,7 @@ luma = (299 r + 587 g + 114 b) / 1000；大于 150 用 Night。（固件里是 `
 | 位置 | 文件 |
 |---|---|
 | 键盘屏幕 | `firmware/agentkeypad/agentkeypad.ino`（BOARD_V2 色板、`gradTitle`、`drawOverview`、`drawPrompt`） |
-| 按键 LED | `~/.config/agentdeck/look.json`，经由 `daemon/agentdeck.py`（`DEFAULT_LOOK`）；固件里有同样的默认值（`LedCfg`） |
+| 按键 LED | `~/.config/agentdeck/look.json`，经由 Abra app 里的守护进程（`app/Abra/Sources/AgentDeck/Deck.swift` 的 `DEFAULT_LOOK`）；固件里有同样的默认值（`LedCfg`） |
 | Mac 应用 | `app/Abra/Sources/Abra/Theme.swift`、`AppIcon.icns` |
 | Logo 文件 | `docs/visual-language/` |
 | 网页 | `docs/index.html`（phg1024.github.io/abra） |

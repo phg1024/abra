@@ -1,6 +1,6 @@
 import Foundation
 
-/// The keypad's look as the daemon keeps it (GET/POST /look; see DEFAULT_LOOK in daemon/agentdeck.py).
+/// The keypad's look as the daemon keeps it (GET/POST /look; see DEFAULT_LOOK in Sources/AgentDeck/Deck.swift).
 struct Look: Codable, Equatable {
     struct Led: Codable, Equatable {
         var perm, work, done, read, err, idle: [Int]
@@ -48,7 +48,7 @@ struct SessionLight: Equatable {
     var unread: Bool
 }
 
-/// Talks to agentdeck on 127.0.0.1 with the token in ~/.config/agentdeck/token.
+/// Talks to agentdeck (DaemonHost, in this app) on 127.0.0.1 with the token in ~/.config/agentdeck/token.
 struct Daemon {
     static let base = URL(string: "http://127.0.0.1:\(ProcessInfo.processInfo.environment["AGENTDECK_PORT"] ?? "47823")")!
 
@@ -56,10 +56,10 @@ struct Daemon {
         case noToken, http(Int, String)
         var errorDescription: String? {
             switch self {
-            case .noToken: return tr("找不到 ~/.config/agentdeck/token（守护进程没装？）", "No ~/.config/agentdeck/token (is the daemon installed?)")
+            case .noToken: return tr("还没有 ~/.config/agentdeck/token（服务没启动？）", "No ~/.config/agentdeck/token yet (is the service running?)")
             case let .http(code, msg):
                 let detail = (try? JSONSerialization.jsonObject(with: Data(msg.utf8)) as? [String: Any])?["error"] as? String
-                return tr("守护进程回复 \(code)：\(detail ?? msg)", "The daemon answered \(code): \(detail ?? msg)")
+                return tr("服务回复 \(code)：\(detail ?? msg)", "The service answered \(code): \(detail ?? msg)")
             }
         }
     }

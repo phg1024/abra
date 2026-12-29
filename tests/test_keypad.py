@@ -2,6 +2,9 @@
 """The daemon's USB keypad bridge against a fake keypad on a pseudo-terminal (no hardware).
 
   /usr/bin/python3 tests/test_keypad.py
+Builds the Swift package (app/Abra) and runs its headless daemon (abrad) and hook, like tests/test_flow.py
+(ABRA_BIN=<dir> skips the build). The Claude desktop app's sessions are left out (an empty AGENTDECK_DESKTOP_SESSIONS),
+so the fake keypad only shows the test's own session.
 """
 import json
 import os
@@ -15,13 +18,21 @@ import tty
 import urllib.request
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent / "daemon"
+PKG = Path(__file__).resolve().parent.parent / "app" / "Abra"
+if os.environ.get("ABRA_BIN"):
+    BIN = Path(os.environ["ABRA_BIN"])
+else:
+    for product in ("abrad", "agentdeck-hook"):
+        subprocess.run(["swift", "build", "--package-path", str(PKG), "--product", product], check=True)
+    BIN = Path(subprocess.run(["swift", "build", "--package-path", str(PKG), "--show-bin-path"], check=True,
+                              capture_output=True, text=True).stdout.strip())
 PORT = "47998"
 TMP = tempfile.mkdtemp(prefix="agentdeck-kp-")
 master, slave = os.openpty()
 tty.setraw(slave)
 PTY = os.ttyname(slave)
-ENV = dict(os.environ, AGENTDECK_PORT=PORT, AGENTDECK_DIR=TMP, AGENTDECK_WAIT_S="6", AGENTDECK_SERIAL=PTY)
+ENV = dict(os.environ, AGENTDECK_PORT=PORT, AGENTDECK_DIR=TMP, AGENTDECK_WAIT_S="6", AGENTDECK_SERIAL=PTY,
+           AGENTDECK_DESKTOP_SESSIONS=tempfile.mkdtemp(prefix="agentdeck-desk-"))
 DESK = {"CLAUDE_CODE_ENTRYPOINT": "claude-desktop", "CLAUDE_CODE_HOST_SESSION_ID": "local_test"}
 fails = []
 
@@ -83,7 +94,7 @@ class FakeKeypad:
 
 
 def hook(ev, env_extra=DESK):
-    r = subprocess.run(["/usr/bin/python3", "-I", str(ROOT / "agentdeck-hook")], input=json.dumps(ev).encode(),
+    r = subprocess.run([str(BIN / "agentdeck-hook")], input=json.dumps(ev).encode(),
                        capture_output=True, env=dict(ENV, **env_extra), timeout=30)
     return r.stdout.decode()
 
@@ -108,12 +119,12 @@ def until(pred, timeout=5):
     return False
 
 
-d = subprocess.Popen(["/usr/bin/python3", "-I", str(ROOT / "agentdeck.py"), "serve"], env=ENV,
+d = subprocess.Popen([str(BIN / "abrad")], env=ENV,
                      stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
 try:
     kp = FakeKeypad()
     km = kp.wait_for(lambda m: m.get("t") == "keymap", 8)
-    check("hello -> keymap", km and km["keys"] == ["slot1", "slot2", "slot3", "slot4", "slot5", "slot6", "talk", "approve", "deny", "none"], km)
+    check("hello -> keymap", km and km["keys"] == ["slot1", "slot2", "slot3", "slot4", "slot5", "slot6", "talk", "approve", "deny", "enter"], km)
     check("/state shows the keypad", state()["keypad"]["port"] == PTY)
 
     hook(ev("UserPromptSubmit", prompt="open the garage"))
@@ -152,7 +163,8 @@ try:
     check("stop -> done + unread on the keypad", kp.wait_for(lambda m: m.get("t") == "state" and m["s"][0]["st"]
                                                              == "done" and m["s"][0]["u"] == 1) is not None)
     kp.send({"t": "act", "a": "seen", "slot": 1})
-    check("seen -> idle", kp.wait_for(lambda m: m.get("t") == "state" and m["s"][0]["st"] == "idle") is not None)
+    check("seen -> done, read", kp.wait_for(lambda m: m.get("t") == "state" and m["s"][0]["st"] == "done"
+                                            and m["s"][0]["u"] == 0) is not None)
 
     kp.beating = False
     check("keypad quiet -> detached", until(lambda: state()["keypad"]["port"] is None, 7))

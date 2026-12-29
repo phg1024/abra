@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Hardware check of the v2 keypad's USB microphone ("Abra Mic"), with the keypad plugged in and the daemon running.
+"""Hardware check of the v2 keypad's USB microphone ("Abra Mic"), with the keypad plugged in and Abra (the daemon) running.
 
   python3 tests/test_usbmic.py            # 8 open/close rounds
   python3 tests/test_usbmic.py --rounds 20

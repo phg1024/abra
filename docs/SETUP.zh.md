@@ -26,15 +26,15 @@ cd abra
 python3 install/doctor.py
 ```
 
-## 1. 后台服务
+## 1. Abra app
 
 ```sh
 sh install/install.sh
 ```
 
-装上把 agent 和键盘连起来的小服务：一个 launchd 用户代理，在 127.0.0.1:47823 上运行 `~/.local/share/agentdeck/agentdeck.py`，另外装上 hook 脚本 `~/.local/bin/agentdeck-hook`。它会开机自动启动，日志在 `~/Library/Logs/agentdeck.log`。
+编译菜单栏 app Abra（需要 Swift 6：Xcode 16 或它的 Command Line Tools），装到 `~/Applications` 并打开它。这个 app 就是把 agent 和键盘连起来的服务：它在 127.0.0.1:47823 上接 agent 的 hook，通过 USB 和键盘通信，hook 命令也装在它里面（`~/Applications/Abra.app/Contents/MacOS/agentdeck-hook`）。之后它会开机自动打开，待在菜单栏里。日志在 `~/Library/Logs/agentdeck.log`。这台 Mac 上如果还有旧的 Python 服务（一个 launchd 代理），脚本会把它停掉删掉，并把还指向旧脚本的 hook 改成 app 里的。
 
-对应检查：`service-files`、`service-current`、`service-loaded`、`service-answers`。
+对应检查：`app`、`app-current`、`old-service`、`app-running`、`service-answers`。
 
 ## 2. Agent 的 hook
 
@@ -82,25 +82,16 @@ arduino-cli lib install FastLED@3.10.5 LovyanGFX@1.2.25 ArduinoJson@7.4.3
 ### 4c. 刷写
 
 ```sh
-launchctl bootout gui/$(id -u)/dev.abra.agentdeck   # 后台服务占着键盘的串口，先停掉
+pkill -x Abra                                       # Abra 占着键盘的串口，先退出它
 sh firmware/build.sh v2 all                         # 编译；先写程序（几秒），再写字库（约 2 分钟）
-sh install/install.sh                               # 重新启动后台服务：刷写失败了也要运行
+open ~/Applications/Abra.app                        # 重新打开 Abra：刷写失败了也要打开
 ```
 
 `build.sh` 会往它找到的第一个 `/dev/cu.usbmodem*` 上传，先把别的开发板拔掉。
 
 字库放在闪存里单独的一块：`all` 两样都写，以后更新只要 `sh firmware/build.sh v2 flash`（只写程序，大约 10 秒）。`sh firmware/build.sh v2 fonts` 只写字库。键盘会自己重启。跑一下自检：`keypad`、`firmware` 和 `fonts` 应该通过，`mic` 应该能找到「Abra Mic」。这份固件是给 3.5 寸屏的。
 
-## 5. Abra app
-
-```sh
-sh app/build.sh
-open ~/Applications/Abra.app
-```
-
-编译菜单栏 app（需要 Swift 6：Xcode 16 或它的 Command Line Tools），装到 `~/Applications`。之后它会开机自动打开。对应检查：`app`、`app-current`、`app-running`。
-
-## 6. 完成
+## 5. 完成
 
 `python3 install/doctor.py` 输出「All required checks pass.」之后 **USER**：看一眼键盘。开着 Claude Code 或 Codex 会话时，屏幕上有它的卡片，对应的键是亮的。然后把 [GUIDE.zh.md](GUIDE.zh.md)（[English](GUIDE.md)）给用户。
 
@@ -117,32 +108,30 @@ python3 install/install_hooks.py            # 第 2 步用过 --codex 的话也�
 python3 install/doctor.py                   # 它会告诉你 app 或固件要不要重新编译
 ```
 
-`firmware` 没通过就做第 4c 步，把 `all` 换成 `flash`；`fonts` 没通过就换成 `fonts`。`app-current` 没通过就运行 `sh app/build.sh`，然后退出 Abra 再打开。
+`install.sh` 会重新编译 app 并重启它。`firmware` 没通过就做第 4c 步，把 `all` 换成 `flash`；`fonts` 没通过就换成 `fonts`。
 
 ## 卸载
-
-先退出 Abra（菜单栏图标 › 退出）。然后：
 
 ```sh
 python3 install/install_hooks.py --remove
 python3 install/install_hooks.py --codex --remove
-sh install/install.sh --remove
-rm -rf ~/Applications/Abra.app
+sh install/install.sh --remove              # 退出 Abra 并删掉 ~/Applications/Abra.app
 ```
 
-**USER**：如果「系统设置 › 通用 › 登录项」里还有 Abra，把它删掉。下面这些会留着，想清干净就一起删掉：`~/.config/agentdeck/`（设置）、`~/.local/share/agentdeck/`、`~/.local/bin/agentdeck-hook`、`~/Library/Logs/agentdeck.log`，以及 Claude Code 和 Codex 设置文件旁边的 `settings.json.bak-*` / `hooks.json.bak-*` 备份。
+**USER**：如果「系统设置 › 通用 › 登录项」里还有 Abra，把它删掉。下面这些会留着，想清干净就一起删掉：`~/.config/agentdeck/`（设置）、`~/Library/Logs/agentdeck.log`，以及 Claude Code 和 Codex 设置文件旁边的 `settings.json.bak-*` / `hooks.json.bak-*` 备份。
 
 ## 检查没通过时
 
 | 检查 | 怎么办 |
 |---|---|
-| `service-answers` | `sh install/install.sh`，然后看 `~/Library/Logs/agentdeck.log` 的最后几行 |
+| `service-answers` | `open ~/Applications/Abra.app`，然后看 `~/Library/Logs/agentdeck.log` 的最后几行（47823 端口被别的程序占了？） |
 | `keypad` | 换一根线（有的线只能充电）或换一个口。屏幕不亮：做第 4 步 |
 | `firmware` | 第 4c 步，用 `flash`（只写程序） |
 | `fonts` | 第 4c 步，用 `fonts`。写好之前，屏幕开机时会显示「No fonts in flash」，只能显示英文 |
 | `mic` | 拔下键盘再插上。还是没有：重新刷固件（4c） |
 | `claude-hooks` | `python3 install/install_hooks.py`，然后重开 Claude Code 会话 |
 | `codex-hooks` | 照第 2 步加 `--codex`，并让用户重新信任 hook（hook 有改动时 Codex 会再问一次） |
-| `service-loaded` | `sh install/install.sh`。如果它提到另一个 agentdeck 服务，先停掉那个 |
-| `app` | `sh app/build.sh`；没有 `swift` 的话运行 `xcode-select --install` |
-| `app-current` | `sh app/build.sh`，然后退出 Abra 再打开 |
+| `old-service` | `sh install/install.sh`（停掉并删掉旧的 Python 服务） |
+| `app` | `sh install/install.sh`；没有 `swift` 的话运行 `xcode-select --install` |
+| `app-current` | `sh app/build.sh`（它会重启正在运行的 Abra） |
+| `app-running` | `open ~/Applications/Abra.app` |

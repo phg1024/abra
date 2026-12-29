@@ -120,7 +120,7 @@ struct KeysView: View {
             .padding(.vertical, 20)
             .onDisappear { stopRecording() }
         } else {
-            ContentUnavailableView(tr("读不到键位", "Can't read the key map"), systemImage: "keyboard", description: Text(model.error ?? tr("连接守护进程…", "Connecting to the daemon…")))
+            ContentUnavailableView(tr("读不到键位", "Can't read the key map"), systemImage: "keyboard", description: Text(model.error ?? tr("连接中…", "Connecting…")))
         }
     }
 

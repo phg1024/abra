@@ -49,6 +49,7 @@ enum LoginItem {
 
 final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationWillFinishLaunching(_ notification: Notification) {
+        DaemonHost.shared.start()   // the agentdeck daemon runs in the app (the hooks and the keypad talk to it)
         // read now: the launch event is gone once launching finishes
         let ev = NSAppleEventManager.shared().currentAppleEvent
         launchedAtLogin = ev?.eventID == kAEOpenApplication &&
@@ -59,7 +60,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         LoginItem.firstRun()
-        if launchedAtLogin {
+        // started at login, or restarted by app/build.sh (--menu-bar): stay in the menu bar
+        if launchedAtLogin || CommandLine.arguments.contains("--menu-bar") {
             DispatchQueue.main.async {
                 for w in NSApp.windows where w.identifier?.rawValue.contains("main") == true { w.close() }
             }
@@ -122,7 +124,7 @@ struct MenuBarMenu: View {
 
     var body: some View {
         Text(model.keypadConnected ? tr("Abra 已连接 · 固件 ", "Abra connected · firmware ") + (model.status.fw ?? "?")
-                                   : model.daemonUp ? tr("键盘没连上", "Keypad not connected") : tr("守护进程没在运行", "Daemon not running"))
+                                   : model.daemonUp ? tr("键盘没连上", "Keypad not connected") : tr("服务没在运行", "Service not running"))
         Text(tr("\(model.status.sessions) 个会话", "\(model.status.sessions) sessions")
              + (model.status.codex > 0 ? tr("（Codex \(model.status.codex) 个）", " (\(model.status.codex) Codex)") : ""))
         if !model.status.waiting.isEmpty {
@@ -137,7 +139,7 @@ struct MenuBarMenu: View {
         }
         .keyboardShortcut(",")
         Divider()
-        Button(tr("退出 Abra", "Quit Abra")) { NSApp.terminate(nil) }.keyboardShortcut("q")
+        Button(tr("退出 Abra（键盘随之断开）", "Quit Abra (the keypad disconnects)")) { NSApp.terminate(nil) }.keyboardShortcut("q")
     }
 }
 

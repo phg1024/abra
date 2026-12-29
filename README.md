@@ -41,13 +41,13 @@ The language of the whole thing is light: **amber** = waiting for you, **blue** 
 | Folder | |
 |---|---|
 | `firmware/` | RP2350 firmware (Arduino, arduino-pico core), the bring-up test sketch, font tools |
-| `daemon/` | `agentdeck.py`, the Mac-side daemon (Python standard library only), and the agent hook script |
-| `install/` | installs the daemon as a launchd user agent and the hooks for Claude Code and Codex |
-| `app/` | the Abra app (SwiftUI, macOS 14.5+): keys, colours, status, menu bar icon; Chinese and English |
+| `app/` | the Abra app (Swift, macOS 14.5+): the menu-bar app that connects the agents to the keypad (its service runs inside the app), the agent hook, and the settings: keys, colours, status, language; Chinese and English |
+| `install/` | builds and opens Abra, adds the hooks for Claude Code and Codex, and `doctor.py` checks the setup |
+| `tools/` | `console.py`: the keypad in a terminal, for testing |
 | `pcb/` | the v2 board: generator scripts, KiCad files, Gerbers, BOM and placement files |
 | `cad/` | the case: generator scripts and ready-to-print STL files for the 3.5" and 2.4" screens |
 | `docs/` | [user guide](docs/GUIDE.md), [setup](docs/SETUP.md), [build guide](docs/BUILD.md), [parts list](docs/BOM.md), [visual language](docs/visual-language.md), key map. Each in English and Chinese (`*.zh.md`) |
-| `tests/` | daemon and hook tests (no hardware), the screen's Markdown parser (`test_md.cpp`), keypad and microphone tests (with the keypad) |
+| `tests/` | service and hook tests (no hardware; `swift test` for the state machine), the screen's Markdown parser (`test_md.cpp`), keypad and microphone tests (with the keypad) |
 
 ## Quick start
 
@@ -55,7 +55,7 @@ The language of the whole thing is light: **amber** = waiting for you, **blue** 
 
 > Set up Abra on this Mac by following docs/SETUP.md in https://github.com/phg1024/abra
 
-It installs the background service, the hooks, the app and (if needed) the firmware, checks each step with
+It installs the Abra app, the hooks and (if needed) the firmware, checks each step with
 `python3 install/doctor.py`, and asks you only for the things it can't do (system dialogs and passwords, plugging in, the BOOT pads on a new
 board, trusting Codex hooks).
 The same steps by hand: [docs/SETUP.md](docs/SETUP.md). Then read the one-page [user guide](docs/GUIDE.md).
@@ -101,13 +101,13 @@ Abra 是一块配合编程智能体（Claude Code 和 OpenAI Codex）用的小�
 | 目录 | |
 |---|---|
 | `firmware/` | RP2350 固件（Arduino，arduino-pico 核心）、上电测试固件、字体工具 |
-| `daemon/` | Mac 端守护程序 `agentdeck.py`（只用 Python 标准库）和挂钩脚本 |
-| `install/` | 把守护程序装成 launchd 用户代理，给 Claude Code 和 Codex 装挂钩 |
-| `app/` | Abra app（SwiftUI，macOS 14.5+）：键位、颜色、状态、菜单栏图标，中英文 |
+| `app/` | Abra app（Swift，macOS 14.5+）：把 agent 和键盘连起来的菜单栏 app（服务就跑在 app 里）、agent 挂钩和设置：键位、颜色、状态、语言，中英文 |
+| `install/` | 编译并打开 Abra，给 Claude Code 和 Codex 装挂钩，`doctor.py` 检查安装 |
+| `tools/` | `console.py`：终端里的键盘，测试用 |
 | `pcb/` | v2 主板：生成脚本、KiCad 文件、Gerber、BOM 和贴片坐标 |
 | `cad/` | 外壳：生成脚本，3.5 寸和 2.4 寸屏两种可以直接打印的 STL |
 | `docs/` | [使用说明](docs/GUIDE.zh.md)、[安装](docs/SETUP.zh.md)、[组装指南](docs/BUILD.zh.md)、[零件清单](docs/BOM.zh.md)、[视觉语言](docs/visual-language.zh.md)、键位图，都有中英文两版（`*.zh.md` 是中文） |
-| `tests/` | 守护程序和挂钩测试（不用硬件）、屏幕 Markdown 解析器测试（`test_md.cpp`）、键盘和麦克风测试（要接键盘） |
+| `tests/` | 服务和挂钩测试（不用硬件；状态机用 `swift test`）、屏幕 Markdown 解析器测试（`test_md.cpp`）、键盘和麦克风测试（要接键盘） |
 
 ## 开始
 
@@ -115,7 +115,7 @@ Abra 是一块配合编程智能体（Claude Code 和 OpenAI Codex）用的小�
 
 > 按照 https://github.com/phg1024/abra 里的 docs/SETUP.zh.md，在这台 Mac 上装好 Abra
 
-它会装好后台服务、hook、app，需要时再刷固件，每一步都用 `python3 install/doctor.py` 检查；只有它做不了的事（系统弹窗和密码、插线、新板子的 BOOT 焊盘、信任 Codex 的 hook）才会来问你。想自己装，照 [docs/SETUP.zh.md](docs/SETUP.zh.md) 一步步做。装好后看一页纸的[使用说明](docs/GUIDE.zh.md)。
+它会装好 Abra app 和 hook，需要时再刷固件，每一步都用 `python3 install/doctor.py` 检查；只有它做不了的事（系统弹窗和密码、插线、新板子的 BOOT 焊盘、信任 Codex 的 hook）才会来问你。想自己装，照 [docs/SETUP.zh.md](docs/SETUP.zh.md) 一步步做。装好后看一页纸的[使用说明](docs/GUIDE.zh.md)。
 
 做硬件：做板子和上电检查、打印外壳、接屏幕和侧边小件，都在 [docs/BUILD.zh.md](docs/BUILD.zh.md)。
 

@@ -34,17 +34,20 @@ cd abra
 python3 install/doctor.py
 ```
 
-## 1. Background service
+## 1. The Abra app
 
 ```sh
 sh install/install.sh
 ```
 
-Installs the small service that connects the agents to the keypad: a launchd user agent running
-`~/.local/share/agentdeck/agentdeck.py` on 127.0.0.1:47823, plus the hook script `~/.local/bin/agentdeck-hook`.
-It starts at login. Log: `~/Library/Logs/agentdeck.log`.
+Builds the Abra menu bar app (needs Swift 6: Xcode 16 or its Command Line Tools), installs it in `~/Applications`
+and opens it. The app is the service that connects the agents to the keypad: it answers their hooks on
+127.0.0.1:47823, talks to the keypad over USB, and ships the hook command
+(`~/Applications/Abra.app/Contents/MacOS/agentdeck-hook`). It opens at login from now on, in the menu bar. Log:
+`~/Library/Logs/agentdeck.log`. On a Mac that had the older Python service (a launchd agent), the script stops and
+removes it, and moves hooks that ran its script to the app's.
 
-Checks: `service-files`, `service-current`, `service-loaded`, `service-answers`.
+Checks: `app`, `app-current`, `old-service`, `app-running`, `service-answers`.
 
 ## 2. Agent hooks
 
@@ -101,9 +104,9 @@ firmware, skip this: the flash step resets it over USB.
 ### 4c. Flash
 
 ```sh
-launchctl bootout gui/$(id -u)/dev.abra.agentdeck   # the service holds the keypad's port; stop it first
+pkill -x Abra                                       # Abra holds the keypad's port; quit it first
 sh firmware/build.sh v2 all                         # compile; the program (seconds), then the fonts (~2 min)
-sh install/install.sh                               # start the service again: run it even if the flash failed
+open ~/Applications/Abra.app                        # start Abra again: do it even if the flash failed
 ```
 
 `build.sh` uploads to the first `/dev/cu.usbmodem*` it finds: unplug other boards first.
@@ -113,17 +116,7 @@ The fonts live in a part of the flash of their own: `all` writes both, and later
 alone. The keypad restarts on its own. Run the doctor: `keypad`, `firmware` and `fonts` should pass, and `mic` should find
 "Abra Mic". The firmware is for the 3.5-inch screen.
 
-## 5. The Abra app
-
-```sh
-sh app/build.sh
-open ~/Applications/Abra.app
-```
-
-Builds the menu bar app (needs Swift 6: Xcode 16 or its Command Line Tools) and installs it in `~/Applications`.
-It opens at login from now on. Checks: `app`, `app-current`, `app-running`.
-
-## 6. Done
+## 5. Done
 
 `python3 install/doctor.py` reports "All required checks pass." Then **USER**: look at the keypad. With a Claude
 Code or Codex session open, its card is on the screen and its key is lit. Point them to
@@ -145,35 +138,33 @@ python3 install/install_hooks.py            # and --codex, if step 2 used it: pi
 python3 install/doctor.py                   # it says if the app or the firmware needs rebuilding
 ```
 
-If `firmware` fails, do step 4c with `flash` instead of `all`; if `fonts` fails, with `fonts`. If `app-current` fails, run `sh app/build.sh`, then quit and reopen Abra.
+`install.sh` rebuilds the app and restarts it. If `firmware` fails, do step 4c with `flash` instead of `all`; if
+`fonts` fails, with `fonts`.
 
 ## Remove
-
-Quit Abra first (its menu bar icon › Quit). Then:
 
 ```sh
 python3 install/install_hooks.py --remove
 python3 install/install_hooks.py --codex --remove
-sh install/install.sh --remove
-rm -rf ~/Applications/Abra.app
+sh install/install.sh --remove              # quits Abra and deletes ~/Applications/Abra.app
 ```
 
 **USER**: remove Abra from System Settings › General › Login Items if it is still listed. These stay behind;
-delete them too for a clean slate: `~/.config/agentdeck/` (settings), `~/.local/share/agentdeck/`,
-`~/.local/bin/agentdeck-hook`, `~/Library/Logs/agentdeck.log`, and the `settings.json.bak-*` / `hooks.json.bak-*`
-backups beside the Claude Code and Codex settings.
+delete them too for a clean slate: `~/.config/agentdeck/` (settings), `~/Library/Logs/agentdeck.log`, and the
+`settings.json.bak-*` / `hooks.json.bak-*` backups beside the Claude Code and Codex settings.
 
 ## When a check fails
 
 | Check | What to do |
 |---|---|
-| `service-answers` | `sh install/install.sh`, then read the end of `~/Library/Logs/agentdeck.log` |
+| `service-answers` | `open ~/Applications/Abra.app`, then read the end of `~/Library/Logs/agentdeck.log` (another program on port 47823?) |
 | `keypad` | Try another cable (some carry power only) or another port. Dark screen: step 4 |
 | `firmware` | Step 4c, with `flash` (the program only) |
 | `fonts` | Step 4c, with `fonts`. Until then the screen shows "No fonts in flash" at start and Latin text only |
 | `mic` | Unplug and replug the keypad. Still missing: reflash (4c) |
 | `claude-hooks` | `python3 install/install_hooks.py`, then restart the Claude Code sessions |
 | `codex-hooks` | `--codex` as in step 2, and the person trusts the hooks again (Codex asks after any change) |
-| `service-loaded` | `sh install/install.sh`. If it names another agentdeck service, stop that one first |
-| `app` | `sh app/build.sh`; if `swift` is missing, `xcode-select --install` |
-| `app-current` | `sh app/build.sh`, then quit and reopen Abra |
+| `old-service` | `sh install/install.sh` (stops and removes the old Python service) |
+| `app` | `sh install/install.sh`; if `swift` is missing, `xcode-select --install` |
+| `app-current` | `sh app/build.sh` (it restarts a running Abra) |
+| `app-running` | `open ~/Applications/Abra.app` |

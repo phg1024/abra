@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Text version of the keypad (phase 0): shows the sessions and answers permission requests from the terminal.
+A thin client of Abra's HTTP API (Abra.app is the agentdeck service); its words follow the Mac's language.
 
-  python3 console.py
+  python3 tools/console.py
 keys: 1-8 select a session   a approve   d deny   space mark as seen   q quit
 While it runs it counts as an attached keypad, so desktop-app permission requests wait for it (up to ~110 s;
 the dialog in the app works at the same time, whichever answers first wins).
@@ -96,7 +97,7 @@ def main():
             try:
                 st = call("GET", "/state")
             except Exception as e:
-                st, msg = {"now": time.time(), "sessions": []}, T(f"连不上守护进程：{e}", f"can't reach the daemon: {e}")
+                st, msg = {"now": time.time(), "sessions": []}, T(f"连不上 Abra（它在运行吗？）：{e}", f"can't reach Abra (is it running?): {e}")
             ids = [s["id"] for s in st["sessions"]]
             if sel not in ids:
                 waiting = [s["id"] for s in st["sessions"] if s["pending"]]

@@ -10,7 +10,7 @@ The layout below is a port of the firmware's: change both together.
   python3 firmware/tools/screen_mock.py STATE.json -o out.png --sel 8 --first 2 --scale 3
 
 STATE.json has the keypad's state message: {"s": [{"n", "st", "name", "u", "rid", "w", "tool", "sum", "msg", "p"}]}
-(see keypad_state() in daemon/agentdeck.py), optionally "sel" (a position, 1-based), "first" (the first tab shown, as
+(see keypadState() in app/Abra/Sources/AgentDeck/Deck.swift), optionally "sel" (a position, 1-based), "first" (the first tab shown, as
 after a drag), "online" and "toast". --live builds it from the daemon's /state the way keypad_state() does.
 """
 import argparse
