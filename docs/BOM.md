@@ -1,5 +1,7 @@
 # Parts list
 
+[中文](BOM.zh.md)
+
 ## On the board (assembled by the board house)
 
 `pcb/v2/out/jlc/keypad-bom.csv` with LCSC part numbers; placements in `keypad-cpl.csv`. Main parts:

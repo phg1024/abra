@@ -13,7 +13,7 @@ F = {
  '5': ('5', '会话 5', '#47A3FB'), '6': ('6', '会话 6', '#47A3FB'), '7': ('7', '会话 7', '#47A3FB'), '8': ('8', '会话 8', '#47A3FB'),
  'Esc': ('Esc', 'Esc 键', '#B4B4B4'), '打断': ('删除', 'Backspace', '#FF006E'),
  '批准': ('批准', '允许（Tab）', '#28C84B'), '拒绝': ('拒绝', '拒绝（Esc）', '#DC2D28'),
- '下一个': ('下一个', '跳到下一个会话', '#47A3FB'),
+ '下一个': ('空格', 'Space', '#5E5B68'),
  '说话': ('说话', '按住说话（右 Ctrl）', '#AA00FF'), '回车': ('回车', 'Return', '#00B6CB'),
 }
 fig, ax = plt.subplots(figsize=(15, 13))
@@ -51,7 +51,7 @@ T = [
  ('有选项时', '键 1–4 选对应选项（键灯换成选项颜色），回车确认；批准 / 拒绝 = 允许 / 拒绝。'),
  ('旋钮', '转：总览里换选中的会话；放大页里上下滚动；有选项时在选项间移动。\n短按：进入选中的会话 / 回总览（有选项时 = 选这一项）。长按：打断。'),
  ('说话（2u）', '按住 = 右 Control，Cadabra 录音。状态灯在麦克风开关打开时亮。说话键平时紫色呼吸，按住常亮；麦克风开关关时停在暗紫。'),
- ('没连 Mac 时', '1–8 打数字，批准 = Tab，拒绝 / Esc = Escape，回车 = Return，说话 = 右 Control；旋钮当鼠标滚轮。'),
+ ('没连 Mac 时', '1–8 打数字，批准 = Tab，拒绝 / Esc = Escape，删除 = Backspace，空格 = Space，回车 = Return，说话 = 右 Control；旋钮当鼠标滚轮。'),
 ]
 y = 112
 for h, t in T:
@@ -62,5 +62,5 @@ for h, t in T:
     ax.text(62, y - 5.5, '\n'.join(lines), fontsize=11, color='#333', va='top', linespacing=1.5)
     y -= 9 + 5.2 * len(lines)
 ax.set_xlim(X0 - 4, 150); ax.set_ylim(Y0 - 4, Y1 + 8); ax.set_aspect('equal'); ax.axis('off')
-ax.set_title('Abra v2 键位图（3.5 寸版，固件 0.58，俯视）', fontsize=18, pad=12)
+ax.set_title('Abra v2 键位图（3.5 寸版，固件 0.66，俯视）', fontsize=18, pad=12)
 fig.savefig(out, dpi=130, bbox_inches='tight', facecolor='white')

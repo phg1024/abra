@@ -1,5 +1,7 @@
 # Session states
 
+[中文](session-states.zh.md)
+
 The daemon (`daemon/agentdeck.py`) keeps every session in exactly one **phase**. Events move a session only
 along the transitions below (`TRANSITIONS`). An event that a phase has no transition for changes nothing. The
 keypad's order (`RANK`) and colours (`VIEW`) come only from the phase. `tests/test_states.py` checks every

@@ -1,5 +1,7 @@
 # Keycaps: measured dimensions
 
+[中文](keycap-dimensions.zh.md)
+
 **Shape final (user, 2026-11-23).** Stem socket: #3 of the fit test, 1.35 × 4.20 (user, 2026-11-23).
 
 Measured on the user's existing 1u keycaps, to make the printed 2u keycap match. Only measured numbers here.

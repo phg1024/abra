@@ -1,5 +1,7 @@
 # Visual language: 灯语 (the light language)
 
+[中文](visual-language.zh.md)
+
 How Abra looks, so the keypad's screen, its key lights, the Mac app, the icon and the web page read as one
 thing. The idea in one line: **Abra speaks in lights.** Its colour is not one brand colour but a small set,
 the colours of the states it shows. Amber means a session is waiting for you, blue means it is working, violet

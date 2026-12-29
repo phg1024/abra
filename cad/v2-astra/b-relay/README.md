@@ -1,223 +1,225 @@
-# B 电台 Relay · 装配与试配指南
+# B Relay · Assembly and Test-Fit Guide
 
-![两种 Cadabra 配色共用同一套 B 外壳](compare.png)
+[中文](README.zh.md)
 
-[深色主图](hero.png) · [深色俯视](top.png) · [雪团浅色主图](hero-light.png) · [雪团浅色俯视](top-light.png) · [右侧](side.png)  
-[正式零件](print/) · [局部试配件](print/fit-test/) · [检查数据](check.json) · [支撑点图](support-map.png) · [走线图](wiring-map.png)
+![Both Cadabra colour schemes share the same B case](compare.png)
 
-**结论**　生产板与这套名义装配模型通过 283 组静态检查、29 项沿螺丝轴的连续扫掠。8 个正式 STL 各为一个水密实体，另有 5 个局部试配件。回读正式 STL 的 201 项尺寸均在 0.002 mm 校验容差内。**仍待实物装配**。先核对 MX 单侧 0.05、卫星轴钢丝极限 0.058、USB 最小 0.22 和光敏管压片到屏板 0.30 这四处。导出误差不代表打印精度。
+[Dark hero](hero.png) · [Dark top view](top.png) · [Snowball light hero](hero-light.png) · [Snowball light top view](top-light.png) · [Right side](side.png)  
+[Final parts](print/) · [Local fit-test pieces](print/fit-test/) · [Check data](check.json) · [Support map](support-map.png) · [Wiring map](wiring-map.png)
 
-B 保留短机身、两侧切角和盲槽。两版靠不同颜色区分功能，Esc 沿用星星黄，蓝紫说话键用白声波。屏幕图案为显示效果示意，拨动开关接固件输入，无法切断麦克风供电。
+**Result**　The production board and this nominal assembly model pass 283 static checks and 29 continuous sweeps along the screw axes. Each of the 8 final STLs is one watertight solid, and there are 5 local fit-test pieces as well. Read back from the final STLs, all 201 dimensions are within the 0.002 mm check tolerance. **Not yet assembled for real.** Check these four first: MX 0.05 per side, the stabiliser wire limit of 0.058, USB minimum 0.22, and 0.30 from the light-sensor keeper to the screen board. Export error does not stand for print accuracy.
 
-| 剖面 | 看什么 |
+B keeps the short body, the chamfered sides and the blind grooves. The two versions mark functions with different colours. Esc keeps the star yellow, and the blue-violet talk key carries a white sound wave. The screen graphics only show the intended look. The slide switch is a firmware input and cannot cut power to the microphone.
+
+| Section | What to look at |
 | --- | --- |
-| [按键列，X = −19.05](section-keys.png) | 1u、2u、MX 卡扣、SW7 支撑、收音软垫 |
-| [屏幕，Y = 50.775](section-screen.png) | 前排两根 M2.5、屏板夹持、光敏管座、分组线槽 |
-| [旋钮，X = 32.5625](section-knob.png) | 盲孔止挡、侧顶丝、D 轴、避让轴套 |
-| [USB，Y = 41](section-usb.png) | 插座下方的补口舌片与灯线折返 |
+| [Key row, X = −19.05](section-keys.png) | 1u, 2u, MX clips, SW7 support, mic gasket |
+| [Screen, Y = 50.775](section-screen.png) | The two front-row M2.5, screen board clamping, light-sensor seat, grouped wire channels |
+| [Knob, X = 32.5625](section-knob.png) | Blind-hole stop, side set screw, D shaft, bushing clearance |
+| [USB, Y = 41](section-usb.png) | Filler tongue under the socket, LED wire fold-back |
 
-下文单位为 mm。平放面板为基准，X 向右、Y 向屏幕、Z 向上。KiCad 换算为 **x = X − 150，y = 100 − Y**。面板顶面 Z = 3，主板顶面 −2，底面 −3.6。装机时绕 X 轴转 +6°，再沿世界 Z 抬高 15.8953。换色、底板和分缝高度采用世界 Z，以未贴脚垫的底面为零。机身外接矩形 112.05 × 144.45，面板延长面前高 14.00、后高 29.10。标有 typ. 的包络或工艺值需要拿实物复核，下文的间隙均为名义值。
+Units below are mm. The datum is the panel lying flat: X to the right, Y toward the screen, Z up. KiCad converts as **x = X − 150, y = 100 − Y**. Panel top face Z = 3, board top face −2, bottom face −3.6. In the assembled unit the model is rotated +6° about the X axis, then raised 15.8953 along world Z. Colour changes, base plate and seam heights use world Z, with zero at the bottom face before the feet go on. The body's bounding rectangle is 112.05 × 144.45. The panel's extended plane is 14.00 high at the front and 29.10 at the rear. Envelopes or process values marked typ. need checking against real parts. All clearances below are nominal.
 
-## 零件与五金
+## Parts and hardware
 
-两个配色共用 [print/](print/) 根目录的 8 个零件，各一件，均已按成型方向放到 Z = 0。旧版 `stl/` 只同步主壳与刻度圈，装配请以 `print/` 为准。`flat/` 和 `section/` 供装配渲染，含硬件包络、剖切和着色分件，供渲染的清单见 [info.json](info.json)。
+Both colour schemes share the 8 parts in the root of [print/](print/), one of each, all placed at Z = 0 in print orientation. The old `stl/` only syncs the main shell and the collar; for assembly, go by `print/`. `flat/` and `section/` are for assembly renders and hold hardware envelopes, cross-sections and coloured split parts. The render list is in [info.json](info.json).
 
-| 文件 | 用途与朝向 |
+| File | Purpose and orientation |
 | --- | --- |
-| [top_shell.stl](print/top_shell.stl) | 上壳正面朝下，含 MX 定位板、传感器座、开关卡座、螺丝柱 |
-| [bottom_shell.stl](print/bottom_shell.stl) | 下壳底面着床，含 4 根安装柱、15 根支撑、线槽、屏柱、USB 舌片和调试孔 |
-| [collar.stl](print/collar.stl) | 刻度朝上，平背贴上壳 |
-| [knob_D6.stl](print/knob_D6.stl) | 指示面朝下、盲孔朝上，侧孔攻 M3 × 0.5 |
-| [comb_lid.stl](print/comb_lid.stl) | 43.6 × 4.4 × 2 的压线盖 |
-| [als_keeper.stl](print/als_keeper.stl) | 光敏管压片，平切边朝屏板，弧形缺口避让左前屏柱 |
-| [led_keeper.stl](print/led_keeper.stl) | 状态灯圆压片 |
-| [switch_keeper.stl](print/switch_keeper.stl) | 拨动开关三脚压片 |
+| [top_shell.stl](print/top_shell.stl) | Top shell, face down. Includes the MX plate, sensor seats, switch holder and screw bosses |
+| [bottom_shell.stl](print/bottom_shell.stl) | Bottom shell, base on the bed. Includes 4 mounting posts, 15 supports, wire channels, screen posts, USB tongue and debug holes |
+| [collar.stl](print/collar.stl) | Scale side up, flat back against the top shell |
+| [knob_D6.stl](print/knob_D6.stl) | Indicator face down, blind hole up. Tap the side hole M3 × 0.5 |
+| [comb_lid.stl](print/comb_lid.stl) | 43.6 × 4.4 × 2 wire-clamp lid |
+| [als_keeper.stl](print/als_keeper.stl) | Light-sensor keeper. Flat cut edge toward the screen board; the curved notch clears the front-left screen post |
+| [led_keeper.stl](print/led_keeper.stl) | Round keeper for the status LED |
+| [switch_keeper.stl](print/switch_keeper.stl) | Three-pin keeper for the slide switch |
 
-### 紧固件、衬垫和辅料
+### Fasteners, pads and consumables
 
-螺丝长度均从头下计。下表头径 × 头高为校核包络。自攻螺丝使用适合塑料的牙型，先用同材料试孔确认底孔和锁付手感。
+All screw lengths are measured from under the head. Head diameter × head height in the table below is the check envelope. Use self-tapping screws with a thread made for plastic. First try a test hole in the same material to confirm the pilot hole and how the screw tightens.
 
-| 位置 | 数量与规格 | 孔、有效咬合或用途 |
+| Location | Qty and spec | Hole, effective engagement or use |
 | --- | --- | --- |
-| 主板 H1–H4 | 4 枚 M2 × 6 低头自攻，头 Ø3.8 × 1.2 | 底孔 Ø1.6 深 7，咬合 4.10，余深 2.90 |
-| 主板绝缘 | 4 片尼龙或绝缘膜，外 Ø4.6、内 Ø2.1、厚 0.30 | 每头下各一片，H2 必装，头垫合计 1.50 |
-| 前角合壳 | 2 枚 M3 × 6 自攻，头 Ø5.5 × 2.6 | 底孔 Ø2.5、过孔 Ø3.4、沉孔 Ø6.2，中心咬合 3.00，斜缝短边 2.842 |
-| 屏幕靠按键一排 | 2 枚 M2.5 × 16 自攻，头 Ø4.7 × 1.8 | 底孔 Ø2.1、过孔 Ø3.1、沉孔 Ø5.2，咬合 3.50 |
-| 屏幕靠后壁一排 | 2 枚 M2.5 × 20 自攻，头 Ø4.7 × 1.8 | 同上，咬合 3.50，四颗头径均须小于实测沉孔 |
-| 屏板下方 | 4 片软环，外 Ø5.6、内 Ø3.2、自由厚 0.40 | 压至 0.25，约 37.5%，只在孔周承压 |
-| 旋钮 | 1 枚 M3 × 12 平端内六角紧定螺丝 | 侧面 Ø2.50 底孔攻牙后抵 D 面，最少内缩 0.95 |
-| 收音口 | 1 片不透气软环，外 Ø5.2、内 Ø1.8、自由厚 1.00 | 装配压至 0.80，压缩 20% |
-| 侧件压片 | 2 片 Ø3.7 圆垫、1 片 3.4 × 8.5 方垫，自由厚 0.50 | 按压片开引脚孔，光敏管垫随压片切边，压至 0.30 |
-| 压线槽 | 3 条软垫，长 5.9、21.4、7.1，宽 4，自由厚 0.70 | 压至 0.45，压缩约 36% |
-| 固定胶层 | 厚 0.10 的薄胶，适配壳料 | 用于刻度圈、三块侧件压片及压线盖下方的四条墙顶。避开活动部位和光孔 |
-| 脚垫 | 4 片 Ø10 × 1.4 自粘脚垫 | Ø10.4 × 0.99 凹位，露出 0.41 |
-| 飞线及绝缘 | 14 根柔软细线，例如 30 AWG，含绝缘外径 ≤0.90，6 处薄绝缘接头 | 以实际外径、可弯半径和焊接样件为准。接头按 Ø1.36 × 1.80 包络 |
+| Board H1–H4 | 4 × M2 × 6 low-head self-tapping, head Ø3.8 × 1.2 | Pilot Ø1.6, 7 deep. Engagement 4.10, remaining depth 2.90 |
+| Board insulation | 4 nylon or insulating-film washers, OD Ø4.6, ID Ø2.1, 0.30 thick | One under each head. H2 must have one. Head plus washer total 1.50 |
+| Front-corner shell closure | 2 × M3 × 6 self-tapping, head Ø5.5 × 2.6 | Pilot Ø2.5, clearance hole Ø3.4, counterbore Ø6.2. Engagement 3.00 at the centre, 2.842 on the short side at the slanted seam |
+| Screen, row nearest the keys | 2 × M2.5 × 16 self-tapping, head Ø4.7 × 1.8 | Pilot Ø2.1, clearance hole Ø3.1, counterbore Ø5.2. Engagement 3.50 |
+| Screen, row nearest the rear wall | 2 × M2.5 × 20 self-tapping, head Ø4.7 × 1.8 | Same as above, engagement 3.50. All four head diameters must be smaller than the measured counterbore |
+| Under the screen board | 4 soft rings, OD Ø5.6, ID Ø3.2, free thickness 0.40 | Compressed to 0.25, about 37.5%. They bear load only around the holes |
+| Knob | 1 × M3 × 12 flat-point hex socket set screw | Tap the Ø2.50 side pilot; the screw bears on the D flat. Recessed at least 0.95 |
+| Mic port | 1 airtight soft ring, OD Ø5.2, ID Ø1.8, free thickness 1.00 | Compressed to 0.80 in assembly, 20% compression |
+| Side-part keepers | 2 round pads Ø3.7, 1 square pad 3.4 × 8.5, free thickness 0.50 | Punch pin holes to match the keepers. Trim the light-sensor pad to the keeper's cut edge. Compressed to 0.30 |
+| Wire-clamp channels | 3 soft pads, lengths 5.9, 21.4, 7.1, width 4, free thickness 0.70 | Compressed to 0.45, about 36% |
+| Adhesive layer | Thin 0.10 adhesive suited to the shell material | For the collar, the three side-part keepers and the four wall tops under the wire-clamp lid. Keep it off moving parts and light holes |
+| Feet | 4 × Ø10 × 1.4 self-adhesive feet | Ø10.4 × 0.99 recess, 0.41 stands proud |
+| Jumper wires and insulation | 14 soft thin wires, e.g. 30 AWG, OD with insulation ≤0.90; 6 thin insulated joints | Go by the real OD, bend radius and a solder sample. Joints use a Ø1.36 × 1.80 envelope |
 
-另需生产主板一块、EC11E15244G1 一只、HS24S010B 一块、南向透光 MX 轴 15 个、1u 键帽 14 个、2u 键帽一个、2u 定位板卡扣式卫星轴一套、3 mm 光敏三极管与状态灯各一只、SS-12 类拨动开关一只。主板无需另加卫星轴安装孔。键帽和电器件按装配包络提供，可见图标、填漆和材质为效果参考。
+You also need: one production board, one EC11E15244G1, one HS24S010B, 15 south-facing MX switches with light-transmitting housings, 14 1u keycaps, one 2u keycap, one set of 2u plate-mount clip-in stabilisers, one 3 mm phototransistor and one status LED, and one SS-12 type slide switch. The board needs no extra stabiliser mounting holes. Keycaps and electrical parts are modelled as assembly envelopes. Visible icons, paint fill and materials are only a visual reference.
 
-## 装配顺序
+## Assembly order
 
-1. **先核对尺寸。** 先看末尾的试配清单。主板若带工艺边，沿 V-cut 充分承托后分板，勿从 J1 端扭断。检查 USB 焊点、15 个热插拔座、键灯开窗及板面平整度。初次试轴时逐个从背面直接托住轴座，确认金属脚笔直。
-2. **准备下壳。** 清理各自攻底孔、舌片和线槽，检查 H1–H4 四个安装柱顶面共面，15 根插轴支撑顶面应低 0.10。先空放主板，确认板子稳坐在四个安装柱上。准备螺丝、垫片和胶层。侧顶丝孔在旋钮离开轴时攻牙并清屑。
-3. **先做线束。** 临时遮护麦克风孔，焊 SW16 和 J2。飞线从主板背面出线，正面焊，裁短焊尾。屏端直接焊 CN1.1–8，先核实丝印和电压。侧件的引脚先穿软垫与压片，再焊线并绝缘。拔除收音孔临时保护，检查无堵塞。避免对收音孔抽吸或清洗。
-4. **固定主板。** 让屏板和上壳侧件保持自由。沿板法线将主板连同 J1 放入下壳，分组引线，装 H1–H4 的薄绝缘垫和 4 颗低头 M2，均匀锁到贴合。用薄塞尺或从侧面目测确认各插轴支撑和板背之间有小间隙，主板无预弯。轻按轴座附近的板面，确认板背能落到对应支撑上，松手后恢复间隙。若某柱已顶板，先修正柱高，再锁紧。把收音软环对准 U6。
-5. **走线、压线，再落屏。** 屏板暂时抬起，按[走线图](wiring-map.png)将 2、8、4 根线分槽平铺，整理左右回弯。胶固定带三条软垫的盖片，压住绝缘外皮。确认胶已固定后将屏板放在四片软环上，排线端朝右。可从底部用临时定位销对孔，合壳前取出。压线盖位于屏板下方，装屏后无法直接粘接。
-6. **准备上壳。** 在上壳内从下向上装侧件，法兰到肩，开关本体贴顶。核对光敏管压片的切边和缺口，粘牢三块压片。装 2u 卫星轴和钢丝，再从正面将 15 个轴卡进定位板。检查引脚、拨杆两端和走线松弛量。
-7. **平行合拢。** 控制两壳间距，整理侧件回线，保持与面板平行，沿螺丝轴直落。对正编码器、USB 舌片和 15 个轴座，均匀压入。若有阻力，退回查弯脚、支撑、线束与屏孔。不要靠锁螺丝强行插轴。确认分缝齐平后托住两半，从底部交替装两颗 M3 和四颗兼作合壳的 M2.5，先全部轻带，再对角均匀收紧，避免压玻璃。
-8. **完成外部件。** 贴刻度圈，让旋钮盲孔抵到轴端，再轻锁顶丝。装键帽和四脚垫。逐键检查到底和回弹，试旋转、按压、拨动、USB 插拔、拾音、屏幕四边和光敏管遮光。拆开时先卸旋钮，注意上壳仍由六根飞线连着。
+1. **Check dimensions first.** Read the fit-test checklist at the end first. If the board has a process rail, support it fully along the V-cut before breaking it off. Do not twist it off from the J1 end. Check the USB solder joints, the 15 hot-swap sockets, the key-LED windows and that the board is flat. On the first switch trial, support each socket directly from the back, one at a time, and confirm the metal pins are straight.
+2. **Prepare the bottom shell.** Clean every self-tapping pilot hole, the tongue and the wire channels. Check that the top faces of the four mounting posts H1–H4 are coplanar, and that the tops of the 15 switch supports sit 0.10 lower. Dry-fit the board first and confirm it sits firmly on the four mounting posts. Get the screws, washers and adhesive ready. Tap the side set-screw hole while the knob is off the shaft, and clear the chips.
+3. **Make the harness first.** Cover the microphone hole for now, then solder SW16 and J2. The wires leave from the back of the board and are soldered on the front; trim the solder tails short. At the screen end, solder straight to CN1.1–8, after checking the silkscreen and voltage. For the side parts, pass the pins through the soft pad and keeper first, then solder the wire and insulate it. Remove the temporary cover from the mic hole and check it is clear. Do not apply suction to the mic hole or wash it.
+4. **Fix the board.** Leave the screen board and the top-shell side parts free. Lower the board, with J1, into the bottom shell along the board normal. Route the leads in groups. Fit the thin insulating washers on H1–H4 and the 4 low-head M2 screws, and tighten evenly until seated. With a thin feeler gauge, or by eye from the side, confirm a small gap between each switch support and the board back, and that the board is not pre-bent. Press lightly on the board near a socket: the board back should come down onto the support below and the gap should return when you let go. If a post already touches the board, correct its height before tightening. Line up the mic soft ring with U6.
+5. **Route, clamp, then lower the screen.** Hold the screen board up for now. Following the [wiring map](wiring-map.png), lay the 2, 8 and 4 wires flat in separate channels and tidy the left and right return bends. Glue down the lid with its three soft pads so it clamps the insulation jackets. Once the glue holds, set the screen board on the four soft rings, wire end to the right. Temporary locating pins from below can line up the holes; remove them before closing. The wire-clamp lid sits under the screen board and cannot be glued once the screen is in.
+6. **Prepare the top shell.** Fit the side parts into the top shell from below: flange against the shoulder, switch body against the top. Check the cut edge and notch of the light-sensor keeper, then glue the three keepers firmly. Fit the 2u stabiliser and its wire, then clip the 15 switches into the plate from the front. Check the pins, both ends of the lever travel and the slack in the wires.
+7. **Close the halves in parallel.** Control the gap between the two shells and tidy the side-part return wires. Keep the halves parallel to the panel and lower straight along the screw axis. Line up the encoder, the USB tongue and the 15 sockets, and press in evenly. If there is resistance, back off and check for bent pins, supports, the harness and the screen holes. Do not use the screws to force the switches in. Once the seam is flush, hold both halves and fit, from the bottom, the two M3 and the four M2.5 that also close the shell, alternating between them. Snug them all lightly first, then tighten evenly in a diagonal pattern so the glass is not stressed.
+8. **Finish the outside parts.** Stick on the collar. Seat the knob's blind hole against the shaft end, then lightly tighten the set screw. Fit the keycaps and the four feet. Check that every key bottoms out and returns. Test turning, pressing, the slide switch, USB plug and unplug, audio pickup, all four edges of the screen, and covering the light sensor. When taking it apart, remove the knob first, and remember the top shell is still tied on by six jumper wires.
 
-## 逐项配合与测量基准
+## Fit by fit, with measurement datums
 
-### 01 主板与绝缘
+### 01 Board and insulation
 
-生产板外接 100 × 87.95 × 1.60。按 [KiCad 文件](../../../pcb/v2/out/keypad.kicad_pcb) 重建外框、112 个钻孔和 15 个弧角灯窗，读取 118 个封装、112 个背面 B.CrtYd 及 762 个过孔。每个外框按完整的轴对齐包围矩形向下拉伸。深度 typ. 例如热插拔座 2.30、键灯 1.60、二极管 1.45、J1 焊接区 3.36、U6 1.15，其余各自列在 `01_board.courtyard_bounds_xy_height_typ`。背面到下壳最小 0.40，U6 为 1.88，J1 外框为 0.87，凸出的 USB 金属壳另外检查。
+The production board's bounding box is 100 × 87.95 × 1.60. From the [KiCad file](../../../pcb/v2/out/keypad.kicad_pcb) the outline, 112 drill holes and 15 rounded-corner LED windows are rebuilt, and 118 footprints, 112 back-side B.CrtYd and 762 vias are read. Each outline is extruded downward as its full axis-aligned bounding rectangle. Depths are typ., e.g. hot-swap socket 2.30, key LED 1.60, diode 1.45, J1 solder area 3.36, U6 1.15. The rest are listed in `01_board.courtyard_bounds_xy_height_typ`. Back side to bottom shell is at least 0.40, U6 1.88, J1 outline 0.87. The protruding USB metal shell is checked separately.
 
-H1 (−28.575, 19.05)、H2 (28.575, 19.05)、H3 (−28.575, −19.05)、H4 (45.50, −21.00)。柱外径 4.60。局部板面到上壳 2.00，装头和垫片后还剩 0.50。H2 正面 D−、D+ 铜边到孔中心 1.825、2.325，金属头半径 1.90 覆到 D− 上方，0.30 绝缘垫不可省略。
+H1 (−28.575, 19.05), H2 (28.575, 19.05), H3 (−28.575, −19.05), H4 (45.50, −21.00). Post OD 4.60. From the local board face to the top shell is 2.00; with head and washer fitted, 0.50 is left. At H2, the front-side D− and D+ copper edges are 1.825 and 2.325 from the hole centre. The metal head's radius of 1.90 reaches over D−, so the 0.30 insulating washer cannot be left out.
 
-### 02 插轴支撑
+### 02 Switch supports
 
-![15 处支撑坐标与板背避让](support-map.png)
+![15 support coordinates and board-back clearance](support-map.png)
 
-每个轴座旁各有一根柱。顶部 Ø2.2–2.6，根部 Ø4.2，根部在背面元件下方才加宽。下壳立打时，6° 斜面上的层纹会影响柱顶高度。主板静置时仅由 H1–H4 四个 M2 安装柱定位，安装面与板背均为 Z = −3.60。15 根插轴支撑顶面为 Z = −3.70，沿板法线留 0.10 名义间隙，静态接触面积为 0。插轴时板背在支撑点局部下挠 0.10 即可接触柱顶，15 处可承托的投影面积合计 70.076 mm²。实际间隙受打印误差和板翘影响。柱边距元件、焊盘、灯窗、过孔及板边最小 0.3749，最远柱心距对应两触脚中点 7.733。坐标、柱高、静态间隙、投影面积与每柱余量见 `02_supports.locations`。这项校核覆盖了支撑落点和同时插轴的几何路径，未模拟插入力、板弯曲或焊盘剥离强度。
+Each socket has a post beside it. Top Ø2.2–2.6, root Ø4.2; the root widens only below back-side components. When the bottom shell is printed upright, layer lines on the 6° slope affect the post-top height. At rest the board is located only by the four M2 mounting posts H1–H4. The mounting face and the board back are both at Z = −3.60. The tops of the 15 switch supports are at Z = −3.70, a nominal 0.10 gap along the board normal, so the static contact area is 0. When a switch is pushed in, the board back deflects 0.10 locally at the support and meets the post top. The 15 supports give 70.076 mm² of projected bearing area in total. The real gap depends on print error and board warp. Post edges are at least 0.3749 from components, pads, LED windows, vias and the board edge. The farthest post centre is 7.733 from the midpoint of its two socket contacts. Coordinates, post heights, static gaps, projected areas and per-post margins are in `02_supports.locations`. This check covers where the supports land and the geometric path of pushing switches in at the same time. It does not simulate insertion force, board bending or pad peel strength.
 
-### 03 按键、灯位和卫星轴
+### 03 Keys, LEDs and stabiliser
 
-[按键剖面](section-keys.png)。节距 19.05，MX 孔 14.00 × 14.00、背面让位 15.60、四边卡扣厚 1.50。轴身按 13.90 typ.，单边仅 0.05。SW14 也保留连续 0.60 宽卡扣边。卫星轴主孔 6.65 × 12.30，另有耳槽和钢丝槽，卡扣厚 1.20，中心 ±11.95，帽内接口 ±11.938。卫星轴外壳到孔最小 0.085。Ø1.50 钢丝按轴心相对键位 Y = −8.0 ± 0.1、Z = −0.95 至 +0.75 typ. 做包络，到上壳最小 0.058、主板 0.30、轴身 0.20。需实测钢丝摆幅。
+[Key section](section-keys.png). Pitch 19.05. MX hole 14.00 × 14.00, back relief 15.60, clip ledge 1.50 thick on all four sides. The switch body is taken as 13.90 typ., only 0.05 per side. SW14 also keeps a continuous 0.60-wide clip ledge. Stabiliser main hole 6.65 × 12.30, plus ear slots and a wire slot. Clip thickness 1.20, centres ±11.95, keycap stems ±11.938. Stabiliser housing to hole is at least 0.085. The Ø1.50 wire is enveloped with its axis at Y = −8.0 ± 0.1 relative to the key position and Z = −0.95 to +0.75 typ. It is at least 0.058 from the top shell, 0.30 from the board and 0.20 from the switch body. Measure the real wire swing.
 
-按[键帽记录](../../../docs/keycap-dimensions.md)和 [2u 结构](../../keycap_2u.py)取 1u 底 18 × 18、顶 11.5 × 14，2u 底 37.05 × 18、顶 30.55 × 14。边高 10.00，中央约 9.50，顶面后移 1.50。十字槽 1.35 × 4.20，1u / 2u 柱底高 2 / 1，壁厚 1.2 / 1.5。保留原轴堆叠假设，静止下沿 Z = 10.10、边顶 20.10。按 4.00 行程 typ.，到底距面板 3.10，帽内到固定轴壳最小 0.449。1u 对 1u、1u 对 2u 均最少 1.05，键帽到旋钮旋转包络至少 8.5625，单看 2u 为 27.6125。实测下沿每降低 0.1，到底余量相应减少 0.1。
+From the [keycap notes](../../../docs/keycap-dimensions.md) and the [2u structure](../../keycap_2u.py): 1u base 18 × 18, top 11.5 × 14; 2u base 37.05 × 18, top 30.55 × 14. Edge height 10.00, centre about 9.50, top face moved back 1.50. Cross slot 1.35 × 4.20. 1u / 2u stem base height 2 / 1, wall 1.2 / 1.5. The original switch stack-up assumption is kept: at rest the lower edge is at Z = 10.10 and the edge top at 20.10. With 4.00 travel typ., a bottomed-out key is 3.10 from the panel. Cap interior to the fixed switch housing is at least 0.449. 1u to 1u and 1u to 2u are both at least 1.05. Keycaps to the knob's rotation envelope are at least 8.5625; for the 2u alone it is 27.6125. For every 0.1 the measured lower edge sits lower, the bottom-out margin drops by 0.1.
 
-15 个轴芯和 2 个卫星轴滑块在简化导向腔内全程运动，最小余量 0.30。导向腔按 typ. 建模，未还原具体轴体的内部弹片和弹簧。15 颗灯按板上坐标匹配，位于各轴前方 5.08。3.20 × 2.80 灯体到灯窗最小约 0.099，选南向透光轴。第二行及最后一行灯号反向，SW14 对 D15。到货看灯体是否突出、透光窗和 2u 图案亮度。
+15 switch stems and 2 stabiliser sliders move through their full travel in simplified guide cavities, with a minimum margin of 0.30. The guide cavities are modelled typ.; the internal leaf and spring of any specific switch are not reproduced. The 15 LEDs are matched by board coordinates, each 5.08 in front of its switch. The 3.20 × 2.80 LED body is at least about 0.099 from its window. Choose south-facing switches with light-transmitting housings. LED numbering is reversed on the second row and the last row; SW14 goes with D15. When parts arrive, check whether the LED bodies stick up, the light windows, and how bright the 2u legend is.
 
-### 04 旋钮
+### 04 Knob
 
-[旋钮剖面](section-knob.png)。EC11E15244G1 / C370970 从主板到轴端 24.50，末段 10 为 D 形，本体高 4.50，按压 0.50 ± 0.30。轴心 (32.5625, −23.125)。采用可打印 Ø30 × 18.10 旋钮。裙边到止挡 15.70，入口 Ø8.80 深 6.40，上接 Ø6.28 的 D 孔深 9.30，平面距中心 1.64。按轴 Ø6、平面距轴心 1.50、轴套 Ø7 × 7 和本体 12.4 × 13.2 typ. 校核。顶丝中心离轴端 5.00。指示槽下保留 2.04。
+[Knob section](section-knob.png). EC11E15244G1 / C370970: 24.50 from the board to the shaft end, the last 10 D-shaped, body height 4.50, press travel 0.50 ± 0.30. Shaft centre (32.5625, −23.125). The knob is a printable Ø30 × 18.10. Skirt to stop 15.70. The entry is Ø8.80, 6.40 deep, with a Ø6.28 D hole 9.30 deep above it; the flat is 1.64 from the centre. Checked against a Ø6 shaft, flat 1.50 from the shaft centre, bushing Ø7 × 7 and body 12.4 × 13.2 typ. The set-screw centre is 5.00 from the shaft end. 2.04 is left under the indicator groove.
 
-装饰圈厚 1.30，计 0.10 胶层后最高 Z = 4.40。裙边静止 Z = 6.80，静隙 2.40。按最大行程 0.80 压下，整圈旋转仍留 **1.60**，比要求多 0.50，轴套周边约 0.90。到货量轴端、轴径、D 平面、套筒和止挡深度。盲孔抵轴定位，若装好静隙不足 1.90，不能保证最大按压后仍有 1.10。
+The trim ring is 1.30 thick; with the 0.10 glue layer its top is at Z = 4.40. The skirt rests at Z = 6.80, a static gap of 2.40. Pressed by the maximum travel of 0.80, full rotation still leaves **1.60**, 0.50 more than required, and about 0.90 around the bushing. When parts arrive, measure the shaft end, shaft diameter, D flat, bushing and stop depth. The blind hole locates on the shaft end. If the static gap after assembly is under 1.90, 1.10 after maximum press is not guaranteed.
 
-### 05 屏幕
+### 05 Screen
 
-[屏幕剖面](section-screen.png)。采用 [v2 布局](../../v2/layout.py) 中 HS24S010B 的 2.4 英寸图纸尺寸。旧 [screen-dimensions](../../../docs/screen-dimensions.md) 记录的是另一块屏幕。屏板 72.26 × 43 × 1.20，孔距 66.26 × 37，孔径按 Ø3.00 typ.，孔中心 X 为 −35.75、30.51，Y 为 50.775、87.775。Z = −4.10 至 −2.90，承台间距 1.45，给弹性环 0.25。夹持条件为实际板厚加受压垫厚等于 1.45，按来料调整垫厚，避免压弯屏板。
+[Screen section](section-screen.png). Uses the 2.4-inch drawing dimensions of the HS24S010B in the [v2 layout](../../v2/layout.py). The older [screen-dimensions](../../../docs/screen-dimensions.md) records a different screen. Screen board 72.26 × 43 × 1.20, hole spacing 66.26 × 37, hole diameter Ø3.00 typ. Hole centres at X −35.75, 30.51 and Y 50.775, 87.775. Z = −4.10 to −2.90. The ledge spacing is 1.45, leaving 0.25 for the elastic ring. The clamping condition is: real board thickness plus compressed pad thickness equals 1.45. Adjust the pad thickness to the parts you receive so the screen board is not bent.
 
-玻璃 60.39 × 42.70，中心 (−2.785, 69.275)，取最大厚 2.50 仍离上壳 0.40。亮区 48.96 × 36.72 和开窗 52.96 × 40.72 同心 (0, 69.275)，四边各留 2.00。背面另留 55 × 36 × 1.60 元件包络 typ.。压线盖距这层包络 0.70。靠按键的两支柱距主板后缘只有 0.70，已按禁布区校核。
+Glass 60.39 × 42.70, centre (−2.785, 69.275). At its maximum thickness of 2.50 it is still 0.40 from the top shell. The active area 48.96 × 36.72 and the window 52.96 × 40.72 are concentric at (0, 69.275), with 2.00 on each side. A further 55 × 36 × 1.60 typ. component envelope is kept clear on the back. The wire-clamp lid is 0.70 from this envelope. The two posts nearest the keys are only 0.70 from the board's rear edge; this was checked as a keep-out zone.
 
-### 06 线束与压线
+### 06 Harness and wire clamping
 
-![J2 至各器件的走线和逐线长度](wiring-map.png)
+![Wiring from J2 to each part, with each wire's length](wiring-map.png)
 
-J2 实际有 15 孔，跳过编号 3、13。共接 14 根线。**J2.12 是带电的 +3V3_LCD，单独绝缘留空。不要顺接 CN1.9。** 按复审核实实际屏板引脚，图纸中 9 孔与 10 脚存在差异。这里只使用 1–8，若有 FSO、FCS 均悬空。CN1.1 暂按 (31.51, 80.775)、沿 −Y 节距 2.54、孔径 Ø1 typ.，拆除排针或选无排针板。不得将两路 3.3 V 并在一起。
+J2 really has 15 holes, skipping numbers 3 and 13. 14 wires in total. **J2.12 is the live +3V3_LCD. Insulate it on its own and leave it unconnected. Do not run it on to CN1.9.** As the review found, check the real screen board's pins: the drawing differs between 9 holes and 10 pins. Only 1–8 are used here; FSO and FCS, if present, are left floating. CN1.1 is taken for now as (31.51, 80.775), pitch 2.54 along −Y, hole Ø1 typ. Remove the header, or choose a board without one. Never tie the two 3.3 V rails together.
 
-| J2 | 信号，按脚号顺序 | 去向 |
+| J2 | Signal, in pin order | Goes to |
 | --- | --- | --- |
-| 1、2 | +3V3、ALS | 光敏三极管，按实物核对极性 |
-| 4、5、6、7 | GND、+3V3_LCD、LCD_SCK、LCD_MOSI | CN1.1–4 |
-| 8、9、10、11 | LCD_RST、LCD_DC、LCD_CS、LCD_BL | CN1.5–8 |
-| 12 | +3V3_LCD | **留空** |
-| 14、15 | MIC_SW、GND | 拨动开关公共脚与一个侧脚，另一脚留空 |
-| 16、17 | STAT_LED_A、GND | 状态灯阳极、阴极 |
+| 1, 2 | +3V3, ALS | Phototransistor; check polarity against the real part |
+| 4, 5, 6, 7 | GND, +3V3_LCD, LCD_SCK, LCD_MOSI | CN1.1–4 |
+| 8, 9, 10, 11 | LCD_RST, LCD_DC, LCD_CS, LCD_BL | CN1.5–8 |
+| 12 | +3V3_LCD | **Leave unconnected** |
+| 14, 15 | MIC_SW, GND | Slide switch common pin and one side pin; the other pin is left open |
+| 16, 17 | STAT_LED_A, GND | Status LED anode, cathode |
 
-- J2 焊点从板底向下预留 1.25、板顶向上 0.70。屏端背面预留 0.95、正面 0.60。模型为直接焊接，带插座或直立排针的模块需重做高度校核。
-- 压线槽在 Y = 52，左右端与隔墙中心 X = −16.4、−8.1、15.7、25.2。三槽净宽 6.3、21.8、7.5。槽底 Z = −9.75，线心 −9.30，盖底 −8.40。泡棉压线，盖与墙顶用 0.10 胶层粘接。线束不能叠放或将胶涂在线上。
-- 逐线建 Ø0.90 包络，最小线间隙 0.504，距隔墙 0.608、屏柱 0.552、两处禁布区 0.614、USB 3.947、分缝附近壳壁 2.427。端头在自身焊点、压线垫和槽底有意接触。侧件绝缘接头到压片最少 0.25，到下壳 0.322。按实际外径调整压垫，细线也应被稳定压住。
-- [走线图](wiring-map.png)逐根给出路径长。线芯按 Ø0.36 包络，路径中心最小弯曲半径估计 1.788 typ.。选柔软可满足实测弯曲半径的线材，先干排再裁剪，加上剥线与焊尾长度。屏留在下壳，六根侧件线左右折返。上壳沿法线抬起 20 时，夹后长度比端点直线距离至少多 28.116，屏线闭合时至少多 9.703。余长只检验长度条件，尚需手工确认实际弯曲、回弹和拉力。拆装时不要直接拽起上壳。
+- J2 solder joints: 1.25 kept clear below the board bottom, 0.70 above the board top. Screen end: 0.95 on the back, 0.60 on the front. The model assumes direct soldering. A module with a socket or an upright header needs the height check redone.
+- The wire-clamp channel is at Y = 52. Its ends and dividers are centred at X = −16.4, −8.1, 15.7, 25.2. The three channels are 6.3, 21.8 and 7.5 wide inside. Channel floor Z = −9.75, wire centre −9.30, lid underside −8.40. Foam clamps the wires, and the lid is bonded to the wall tops with the 0.10 glue layer. Wires must not stack, and glue must not go on the wires.
+- Each wire has its own Ø0.90 envelope. Minimum gaps: wire to wire 0.504, to dividers 0.608, to screen posts 0.552, to the two keep-out zones 0.614, to USB 3.947, to the shell wall near the seam 2.427. Wire ends touch their own solder joints, clamp pads and channel floor on purpose. Side-part insulated joints are at least 0.25 from the keepers and 0.322 from the bottom shell. Adjust the clamp pads to the real OD; thin wire must still be held firmly.
+- The [wiring map](wiring-map.png) gives each wire's path length. The conductor envelope is Ø0.36, and the minimum bend radius at the path centre is estimated at 1.788 typ. Choose soft wire that meets the measured bend radius. Lay it out dry before cutting, and add strip and solder-tail length. The screen stays in the bottom shell; the six side-part wires fold back left and right. With the top shell lifted 20 along the normal, the length after the clamp is at least 28.116 more than the straight distance between the ends; for the screen wires when closed, at least 9.703 more. The extra length only checks the length condition. Real bending, springback and pull still need checking by hand. When taking it apart, do not pull the top shell straight off.
 
-### 07 光敏管
+### 07 Light sensor
 
-左侧 (−40.4, 52.915)。Ø3 本体，法兰按 Ø3.8 × 0.5、总高 4.25、脚距 1.90 typ.。Ø8.2 遮光筒与上壳一体，内孔 Ø3.30，法兰台阶 Ø4.16，径向间隙 0.18。顶部仅留 Ø2 观察孔，管尖下沉 1.20。法兰以肩部定位，底下用开孔软垫与 2 厚异形压片预紧。法兰底高于屏板顶 0.45，压片到屏板 0.30、到下壳 0.319。浅色版需确认筒壁不透光，必要时在筒外和压片底面做薄黑色遮光处理，保留上述间隙。遮住外孔切换屏幕及键灯亮度，检查漏光。
+Left side (−40.4, 52.915). Ø3 body; flange taken as Ø3.8 × 0.5, total height 4.25, pin pitch 1.90 typ. The Ø8.2 light-shield tube is part of the top shell: bore Ø3.30, flange step Ø4.16, radial gap 0.18. Only a Ø2 viewing hole is left at the top, and the sensor tip sits 1.20 below it. The flange locates on the shoulder and is preloaded from below by a soft pad with holes and a 2-thick shaped keeper. The flange bottom is 0.45 above the screen board top. Keeper to screen board 0.30, to bottom shell 0.319. On the light version, confirm the tube wall does not let light through. If needed, add a thin black light block on the outside of the tube and the underside of the keeper, keeping the gaps above. Cover the outer hole to switch the screen and key-LED brightness, and check for light leaks.
 
-### 08 状态灯
+### 08 Status LED
 
-右侧 (40.4, 52.915)。按与光敏管相同的 Ø3 本体和 Ø3.8 法兰上限建座。灯孔 Ø3.30，灯尖低于面板 0.20。用 2 厚圆压片与软垫压住法兰，穿脚孔 Ø1.06。灯体到屏板 5.196，压片到下壳 2.314。若来料无法兰，补匹配止口环或改座，不能只靠引脚悬吊。
+Right side (40.4, 52.915). The seat is built for the same Ø3 body and Ø3.8 flange upper limit as the light sensor. LED hole Ø3.30, LED tip 0.20 below the panel. A 2-thick round keeper and a soft pad hold the flange; pin holes Ø1.06. LED body to screen board 5.196, keeper to bottom shell 2.314. If the LED you get has no flange, add a matching stop ring or change the seat. Do not let it hang by its pins alone.
 
-### 09 拨动开关
+### 09 Slide switch
 
-右侧 (40.4, 68.275)。SS-12 类 typ. 本体 3.5 × 8.6 × 3.5，卡座 3.9 × 9.0，单侧游隙 0.20，底面靠三脚压片和软垫固定。拨杆 1.6 × 1.8 × 3，槽 3.2 × 7，行程 3，两端中心 Y = 66.775 / 69.775。杆顶 Z = 4.8，露出面板 1.8，滑动全程距槽最少 0.80。Ø16 球形指腹从上方接触杆顶并扫向两端，距固定结构至少 1.948。仍需实测拨杆高度、位置、操作力和方向。MIC_SW 是 GP3 的软件信号，麦克风常供电。
+Right side (40.4, 68.275). SS-12 type, typ. body 3.5 × 8.6 × 3.5. Holder 3.9 × 9.0, 0.20 play per side. The bottom is held by the three-pin keeper and a soft pad. Lever 1.6 × 1.8 × 3, slot 3.2 × 7, travel 3, end centres at Y = 66.775 / 69.775. Lever top Z = 4.8, standing 1.8 above the panel. Over its full travel the lever is at least 0.80 from the slot. A Ø16 spherical fingertip touching the lever top from above and sweeping to both ends stays at least 1.948 from fixed structure. Lever height, position, actuation force and direction still need measuring. MIC_SW is a software signal on GP3; the microphone is always powered.
 
-### 10 麦克风
+### 10 Microphone
 
-U6 位于背面。KiCad 收音孔中心 (130.95, 57.275) 换算为 (−19.05, 42.725)，与面板孔偏心 0。主板孔 Ø0.50、上壳孔 Ø1.00。环形垫放主板正面，1.00 压至 0.80。贯通试棒 Ø0.49 穿过主板、垫环与上壳，所报告的约 0.005 是试棒到板孔的径向余量。装后检查垫片没有挤入收音孔，验证拾音。
+U6 is on the back. The KiCad mic-hole centre (130.95, 57.275) converts to (−19.05, 42.725), with 0 offset from the panel hole. Board hole Ø0.50, top-shell hole Ø1.00. The ring pad sits on the board front, compressed from 1.00 to 0.80. A Ø0.49 test rod passes through the board, ring and top shell; the reported ~0.005 is the radial margin from the rod to the board hole. After assembly, check the pad has not squeezed into the mic hole, and test pickup.
 
 ### 11 USB-C
 
-[接口剖面](section-usb.png)。右侧 Y = 41，金属壳中心 Z = −5.28，按整段 8.94 × 3.26 × 11.70 外包络，口部退入 0.55。上壳开口 9.40 × 3.70，向下贯通到分缝，下壳舌片补齐下缘，侧隙 0.20。插座放入下壳、上壳沿螺丝轴落下两条路径的最小间隙均为 0.22。另校核 45 的连续凸包行程和 12.5 × 7 插头包胶停在侧壁外 0.20 的情形。量实物前伸和线头插到底时的包胶，不能靠扳开上壳避让。
+[Port section](section-usb.png). Right side, Y = 41. Metal shell centre Z = −5.28, enveloped as a full 8.94 × 3.26 × 11.70 block, mouth recessed 0.55. The top-shell opening is 9.40 × 3.70 and runs down through to the seam; the bottom-shell tongue fills the lower edge, with 0.20 side gap. Both paths, the socket lowered into the bottom shell and the top shell lowered along the screw axis, have a minimum gap of 0.22. Also checked: a continuous 45 convex-hull travel, and a 12.5 × 7 plug overmould stopping 0.20 outside the side wall. Measure the real socket's protrusion and the overmould with the cable fully inserted. Do not rely on prying the top shell open for clearance.
 
-### 12 合壳与脚垫
+### 12 Shell closure and feet
 
-外壳共 6 颗螺丝，前角两颗 M3 独立锁壳，其余四颗 M2.5 同时固定屏板。长短见[零件清单](../../../docs/BOM.md)。前角螺丝中心 (±49.025, −38.675)，头下座面 Z = −6.0695，屏前排 −15.4、后排 −19.4。前角螺尖余深 1.8695，屏幕螺尖余深 1.20，盲孔顶皮厚 1.20。最低螺丝头高于壳底 2.943。脚垫中心以未贴脚垫的底面世界坐标计，X = ±38，Y = −24.540、75.360。完整紧固件规格见上表。
+The case has 6 screws. The two M3 at the front corners only close the shell; the other four M2.5 also hold the screen board. Lengths are in the [parts list](../../../docs/BOM.md). Front-corner screw centres (±49.025, −38.675), seating face under the head Z = −6.0695; screen front row −15.4, rear row −19.4. Remaining depth past the screw tip: 1.8695 at the front corners, 1.20 for the screen screws; blind-hole top skin 1.20 thick. The lowest screw head is 2.943 above the case bottom. Foot centres are in world coordinates of the bottom face without feet: X = ±38, Y = −24.540, 75.360. The full fastener specs are in the table above.
 
-### 13 调试孔
+### 13 Debug holes
 
-从底壳沿主板法线插入细探针，方向与螺丝相同，相对桌面竖直方向倾斜 6°。表内 Z 向深度从底壳外表面到靶面。开口圆角 R0.85。下列坐标均按上方俯视，直接翻转查看底壳时注意镜像。
+Push a thin probe in from the bottom shell along the board normal, in the same direction as the screws, tilted 6° from the desk's vertical. Depth in Z in the table is from the outer surface of the bottom shell to the target. Opening corner radius R0.85. All coordinates below are seen from above; when you turn the unit over to look at the bottom, mind the mirror image.
 
-| 功能 | KiCad 中心 | 平放坐标中心 | 开口 | 深度 | Ø0.70 探针到孔边最小间隙 |
+| Function | KiCad centre | Flat-coordinate centre | Opening | Depth | Min gap, Ø0.70 probe to hole edge |
 | --- | --- | --- | --- | ---: | ---: |
 | JP1 BOOT / GND | 179.405, 99.4125 | 29.405, 0.5875 | 4.4 × 3.2 | 12.445 | 1.20 |
 | JP2 RUN / GND | 169.5625, 132.625 | 19.5625, −32.625 | 4.4 × 2.6 | 8.954 | 0.95 |
-| TP1 SWCLK、TP2 SWDIO | 165.5625、168.1625，共用 Y = 137.125 | 16.8625, −37.125 | 5.4 × 2.2 | 8.481 | 0.75 |
+| TP1 SWCLK, TP2 SWDIO | 165.5625, 168.1625, shared Y = 137.125 | 16.8625, −37.125 | 5.4 × 2.2 | 8.481 | 0.75 |
 
-JP1 / JP2 的两个焊盘分居中心左右 0.65。SWD 靶点 X = 15.5625、18.1625。RESET 和 SWD 窗间保留 2.10。探针距其他背面元件外框最少 0.93。SWD 窗只提供两根信号，地线另接。孔位采用板文件原始小数精度。
+The two pads of JP1 / JP2 sit 0.65 left and right of the centre. SWD targets at X = 15.5625, 18.1625. 2.10 is kept between the RESET and SWD windows. Probes are at least 0.93 from the outlines of other back-side components. The SWD window carries only the two signals; connect ground separately. Hole positions keep the board file's original decimal precision.
 
-### 14 成型与接缝
+### 14 Printing and seams
 
-- 上壳面朝下，下壳底面着床，使用已摆好的模型。侧壁标称 3.55，盲槽深 0.70，主体侧壁最薄 2.85。底板厚 3.40，脚垫凹位下仍有 2.41，前沉孔到外边至少 2.3445。主体满足 2 的要求。功能薄区单列在 `14_printability.exceptions`，包括 MX 台阶 1.50、卫星轴台阶 1.20、光孔和开关顶皮 1.20、自攻孔顶皮 1.20、独立刻度圈 1.30。刻度凹槽只在小件上。
-- 正面边缘倒角 45°。两侧各八道盲槽，宽 1.85、高 8.40，短跨顶端和切角按切片预览确认。腰线径向变化 0.55、高差 0.60，截面相对竖直约 42.51°。底壳倾角使前后局部悬垂不同，重点看腰线外扩侧、USB 舌片、倾斜立柱和沉孔环肩。
-- 先检查脚垫 Ø10.4 浅腔桥接、沉孔环肩最大径向悬挑 1.40、上壳朝下的刻字和旋钮 Ø2.50 横孔。需要时只在外部可清理区用局部支撑或加裙边。避开 MX 卡扣、盲孔、声孔和传感器光路。首层象脚影响 Ø1 声孔、14 方孔及刻度，按实际机器校准。
-- 两壳在世界 Z = 8.80 平面对接，名义端面间隙 0；局部 USB 舌片单侧 0.20。无强行压入的周向止口。装饰圈胶厚计入旋钮间隙。未做切片、实际打印、收缩补偿或强度试验。
+- Top shell face down, bottom shell base on the bed; use the models as placed. Side wall nominal 3.55, blind-groove depth 0.70, thinnest main side wall 2.85. Base plate 3.40 thick, still 2.41 under the foot recesses. Front counterbore to outer edge at least 2.3445. The main body meets the 2 requirement. Functional thin areas are listed separately in `14_printability.exceptions`: MX ledge 1.50, stabiliser ledge 1.20, light-hole and switch top skin 1.20, self-tapping hole top skin 1.20, separate collar 1.30. The scale grooves are only on the small part.
+- Front edge chamfered 45°. Eight blind grooves on each side, 1.85 wide and 8.40 high; check the short-span tops and chamfers in the slicer preview. The waistline steps 0.55 radially over 0.60 in height, a section about 42.51° from vertical. The tilt of the bottom shell makes the local overhangs differ front to back. Watch the outward side of the waistline, the USB tongue, the slanted posts and the counterbore ring shoulders.
+- First check bridging over the shallow Ø10.4 foot recesses, the counterbore ring shoulder's maximum radial overhang of 1.40, the face-down lettering on the top shell, and the knob's Ø2.50 cross hole. If needed, add local supports or a brim only on outside areas that can be cleaned up. Keep them away from MX clips, blind holes, the sound hole and the sensor light paths. First-layer elephant's foot affects the Ø1 sound hole, the 14 mm square holes and the scale marks; calibrate for your own machine.
+- The two shells meet at the world Z = 8.80 plane with a nominal face gap of 0; locally 0.20 per side at the USB tongue. There is no lip around the edge that has to be forced in. The trim-ring glue thickness is counted in the knob clearance. No slicing, real printing, shrink compensation or strength testing has been done.
 
-## 两种配色的换色表
+## Colour changes for the two colour schemes
 
-下壳按世界 Z 换色。下面的层号示例采用首层及其余层均为 0.20，从第 1 层开始。换色发生在当前高度完成后、下一层开始前。启用可变层高或调整首层时按实际边界定位。上壳及独立件分件选色。参考 Cadabra 色号，耗材、光泽、刻字填色和屏幕亮度需实物比色。
+The bottom shell changes colour by world Z. The layer-number examples below use 0.20 for the first layer and every other layer, counting from layer 1. The change happens after the current height is finished and before the next layer starts. With variable layer height or a different first layer, place the changes at the real boundaries. The top shell and the separate parts each get their own colour. The colour codes follow Cadabra; filament, gloss, lettering fill and screen brightness need comparing against real samples.
 
-| 下壳范围 | 层号示例 | 深色 | 雪团浅色 |
+| Bottom-shell range | Layer example | Dark | Snowball light |
 | --- | --- | --- | --- |
-| 0–2.00，脚边 | 1–10 | `#0F0D1C` | `#9E52F2` |
-| 2.00–6.20，主体 | 11–31 | `#18152B` | `#546BFA` |
-| 6.20–7.00，腰线 | 32–35 | `#47A3FB` | `#47A3FB` |
-| 7.00–8.80，分缝下沿 | 36–44 | `#546BFA` | 延续 `#47A3FB` |
-| 8.80 以上，USB 舌片及内柱 | 45 至结束 | `#18152B` | `#FBFAFF` |
+| 0–2.00, foot edge | 1–10 | `#0F0D1C` | `#9E52F2` |
+| 2.00–6.20, main body | 11–31 | `#18152B` | `#546BFA` |
+| 6.20–7.00, waistline | 32–35 | `#47A3FB` | `#47A3FB` |
+| 7.00–8.80, below the seam | 36–44 | `#546BFA` | `#47A3FB` continued |
+| Above 8.80, USB tongue and inner posts | 45 to end | `#18152B` | `#FBFAFF` |
 
-深色在 **2.00、6.20、7.00、8.80** 换色。浅色在 **2.00、6.20、8.80** 换色，从侧面向下呈天蓝、靛蓝、紫色。两种方案不改变任何几何尺寸。
+Dark changes at **2.00, 6.20, 7.00, 8.80**. Light changes at **2.00, 6.20, 8.80**; seen from the side, going down, it runs sky blue, indigo, purple. Neither scheme changes any geometry.
 
-| 独立件或表面 | 深色 | 雪团浅色 |
+| Separate part or surface | Dark | Snowball light |
 | --- | --- | --- |
-| 上壳全高 | `#18152B` | `#FBFAFF` |
-| 旋钮全高 | `#5E5A78` | `#D4DAFE` |
-| 刻度圈全高 | `#9E52F2` | `#9E52F2` |
-| 旋钮指示槽填色 | `#F7C548` | `#E09A1F` |
-| 面板凹字填色 | `#AAA5C7` | `#546BFA` |
-| 拨杆外观 | `#F7C548` | `#F7C548` |
-| 压片和压线盖 | 不透光深色 | 不透光深色 |
+| Top shell, full height | `#18152B` | `#FBFAFF` |
+| Knob, full height | `#5E5A78` | `#D4DAFE` |
+| Collar, full height | `#9E52F2` | `#9E52F2` |
+| Knob indicator groove fill | `#F7C548` | `#E09A1F` |
+| Panel engraved-lettering fill | `#AAA5C7` | `#546BFA` |
+| Lever finish | `#F7C548` | `#F7C548` |
+| Keepers and wire-clamp lid | Opaque dark | Opaque dark |
 
-### 键帽颜色表
+### Keycap colours
 
-每格依次为帽色和字色。说话键用白声波。贴标或填色时保持透光区开放。
+Each cell gives the cap colour, then the legend colour. The talk key has a white sound wave. When adding labels or fill, keep the light-transmitting area open.
 
-| 键位 | 标记 | 深色 | 雪团浅色 |
+| Key | Legend | Dark | Snowball light |
 | --- | --- | --- | --- |
-| SW1–4 | 1、2、3、4 | `#211D38` / `#EFEDFA` | `#FFFFFF` / `#17142B` |
+| SW1–4 | 1, 2, 3, 4 | `#211D38` / `#EFEDFA` | `#FFFFFF` / `#17142B` |
 | SW5 | esc | `#F7C548` / `#0F0D1C` | `#F7C548` / `#17142B` |
-| SW6–9 | 5、6、7、8 | `#211D38` / `#EFEDFA` | `#FFFFFF` / `#17142B` |
-| SW10 | 打断 | `#5E5A78` / `#FFFFFF` | `#D1E8FE` / `#17142B` |
-| SW11 | 批准 | `#47A3FB` / `#0F0D1C` | `#47A3FB` / `#17142B` |
-| SW12 | 拒绝 | `#9E52F2` / `#FFFFFF` | `#E7D4FC` / `#17142B` |
-| SW13 | 下一个 | `#5E5A78` / `#FFFFFF` | `#D4DAFE` / `#17142B` |
-| SW14 | 说话 2u | `#546BFA` / `#FFFFFF` | `#6A5CF5` / `#FFFFFF` |
-| SW15 | 回车 | `#6A5CF5` / `#FFFFFF` | `#E7D4FC` / `#17142B` |
+| SW6–9 | 5, 6, 7, 8 | `#211D38` / `#EFEDFA` | `#FFFFFF` / `#17142B` |
+| SW10 | Interrupt | `#5E5A78` / `#FFFFFF` | `#D1E8FE` / `#17142B` |
+| SW11 | Approve | `#47A3FB` / `#0F0D1C` | `#47A3FB` / `#17142B` |
+| SW12 | Deny | `#9E52F2` / `#FFFFFF` | `#E7D4FC` / `#17142B` |
+| SW13 | Next | `#5E5A78` / `#FFFFFF` | `#D4DAFE` / `#17142B` |
+| SW14 | Talk 2u | `#546BFA` / `#FFFFFF` | `#6A5CF5` / `#FFFFFF` |
+| SW15 | Enter | `#6A5CF5` / `#FFFFFF` | `#E7D4FC` / `#17142B` |
 
-## 首件试配与到货复核
+## First-article test fit and incoming checks
 
-[fit-test/](print/fit-test/) 的五件试片直接从正式模型裁出，属于可选工装。成品不需要装上它们。试片与正式件保持相同打印朝向、材料、层高和孔补偿。
+The five test pieces in [fit-test/](print/fit-test/) are cut straight from the final models. They are optional jigs; the finished unit does not need them. Print them with the same orientation, material, layer height and hole compensation as the final parts.
 
-| 试件 | 复核项目 |
+| Test piece | What to check |
 | --- | --- |
-| [相邻 2u 和 1u](print/fit-test/keys_top.stl) | 量 14 方孔和 1.50 卡扣边。试插、拔、回弹、钢丝全摆幅、键帽实装下沿、轴体总行程及灯位。若干涉，优先按实测孔补偿，保留卡扣厚度 |
-| [左前屏角上件](print/fit-test/screen_top.stl) + [下件](print/fit-test/screen_bottom.stl) | 用正式光敏管压片和 M2.5 × 16。先用 1.20 等厚片试夹持，复核孔径、法兰、引脚、接头和软环压缩，再测屏板厚度、玻璃最高点、孔距、显示区、背面元件及 CN1 排列 |
-| [USB 上件](print/fit-test/usb_top.stl) + [下件](print/fit-test/usb_bottom.stl) | 同向对齐切面，沿螺丝法线移动。测实际插座外宽高、中心离板底、前伸、打印开口和舌片侧隙，再测插头包胶 |
-| 正式小件、来料和板件 | 量 EC11 轴端与 D 面、轴套、按压行程和旋钮盲孔。逐件量头径、头高、螺长、垫厚、导线外径及弯曲半径、SS-12 和两颗 3 mm 器件外形。检查 4 个 M2 安装柱共面、15 处支撑间隙、焊点突出、引脚修剪、脚垫与调试探针长度 |
+| [Adjacent 2u and 1u](print/fit-test/keys_top.stl) | Measure the 14 mm square hole and the 1.50 clip ledge. Try insertion, removal and return, the full stabiliser wire swing, the real lower edge of a fitted keycap, total switch travel and the LED position. If anything interferes, first compensate the holes from your measurements, and keep the clip thickness |
+| [Front-left screen corner, top piece](print/fit-test/screen_top.stl) + [bottom piece](print/fit-test/screen_bottom.stl) | Use the final light-sensor keeper and an M2.5 × 16. First try clamping with a 1.20 shim of even thickness, and check the hole sizes, flange, pins, joints and soft-ring compression. Then measure the screen board thickness, the highest point of the glass, hole spacing, active area, back-side components and the CN1 layout |
+| [USB top piece](print/fit-test/usb_top.stl) + [bottom piece](print/fit-test/usb_bottom.stl) | Line up the cut faces the same way and move along the screw normal. Measure the real socket's outer width and height, its centre height above the board bottom, protrusion, the printed opening and the tongue side gap. Then measure the plug overmould |
+| Final small parts, bought parts and the board | Measure the EC11 shaft end and D flat, the bushing, press travel and the knob's blind hole. Measure each part: head diameter, head height, screw length, washer thickness, wire OD and bend radius, and the outlines of the SS-12 and the two 3 mm parts. Check that the 4 M2 mounting posts are coplanar, the 15 support gaps, solder-joint protrusion, pin trimming, the feet and debug-probe length |
 
-## 如何读检查数据
+## How to read the check data
 
-[check.json](check.json) 使用 `01_board` 至 `14_printability` 对应任务清单。生产板 SHA-256、逐个背面元件范围和深度、逐个支撑、逐根飞线 XYZ、紧固件位置及每个 STL 的哈希均可追溯。可按[本机复现步骤](../README.md)重新生成。
+[check.json](check.json) uses `01_board` to `14_printability`, matching the task list. The production board's SHA-256, each back-side component's extent and depth, each support, each jumper wire's XYZ, the fastener positions and every STL's hash can all be traced. You can regenerate it with the [local reproduction steps](../README.md).
 
-- `intersections_mm3` 与 `clearance_mm` 记录实体交叠体积和最短欧氏距离。最大非预期交叠为 0，体积阈值 0.00001 mm³。座面、M2 安装柱顶、定位板、软垫、接线端、夹线和分缝等贴合处目标是 0。螺纹按自攻底孔与避让量规检查，螺牙咬入材料的区域按设计啮合处理，未仿真螺纹变形。
-- `sweeps` 把两件放到螺丝坐标系，沿 +Z 分开再向 −Z 合拢。对相向三角面投影重叠多边形的顶点求最小带符号轴向距离，覆盖整个平移过程。负值超出 0.00001 就报错。投影不相交时数值记为 null，独立字段 `disjoint_projections` 为真。轴向距离和侧向实际最小间隙分别报告。例如主板入下壳时到 M2 安装柱的最终轴向间隙为 0，距插轴支撑仍有 0.10，背面器件入壳轴向余量 1.05，USB 入壳 0.22，上壳到已锁主板 0.50。整组 MX 进入主板后轴体底面贴合，定位脚到孔边最少约 0.100。
-- `print`、`optional_fit_tests` 保存复读后的水密性、实体数、退化面和重复面、体积与包围盒。`stl_inspection` 从实际输出反变换后用射线复测 201 项，最大差 0.000003 mm。CAD 中的轴壳、焊锡、LED、套筒、器件高度及压缩垫采用名义包络，装配检查并未代替公差叠加、插拔力、长期胶合、热变形、照度或声学试验。
+- `intersections_mm3` and `clearance_mm` record solid overlap volume and shortest Euclidean distance. The largest unintended overlap is 0, with a volume threshold of 0.00001 mm³. At mating faces (seats, M2 mounting-post tops, the plate, soft pads, wire terminals, clamped wires and the seam) the target is 0. Threads are checked as self-tapping pilot holes and clearance gauges. Where the thread bites into the material it counts as designed engagement; thread deformation is not simulated.
+- `sweeps` puts two parts in the screw frame, moves them apart along +Z and then closes them along −Z. At the vertices of the projected overlap polygons of facing triangles it finds the minimum signed axial distance, over the whole translation. A negative value beyond 0.00001 is an error. When the projections do not intersect, the value is null and a separate field `disjoint_projections` is true. Axial distance and the real lateral minimum gap are reported separately. For example: when the board goes into the bottom shell, the final axial gap to the M2 mounting posts is 0 and still 0.10 to the switch supports; back-side components have 1.05 axial margin going into the shell, USB 0.22; the top shell to the screwed-down board is 0.50. When the full set of MX switches goes into the board, the switch bottoms sit flush and the locating pins are at least about 0.100 from the hole edges.
+- `print` and `optional_fit_tests` store, after read-back, watertightness, solid count, degenerate and duplicate faces, volume and bounding box. `stl_inspection` inverse-transforms the real output and re-measures 201 items with rays; the largest difference is 0.000003 mm. In the CAD, switch housings, solder, LEDs, bushings, component heights and compressed pads use nominal envelopes. The assembly check does not replace tolerance stack-up, insertion force, long-term bonding, heat distortion, illuminance or acoustic tests.

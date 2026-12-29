@@ -66,20 +66,22 @@ MIN_SHOWN_S = 0.5       # a keypad approve/deny needs the request to have been o
 # keys in the enclosure's reading order: sessions 1 2 3 / 4 5 6 / 说话 (2u), 批准, 拒绝, 回车 (was 自定义)
 DEFAULT_KEYMAP = {"keys": ["slot1", "slot2", "slot3", "slot4", "slot5", "slot6", "talk", "approve", "deny", "enter"],
                   "press": "nextperm", "hold": "interrupt"}   # knob: short press = next waiting session, long press = 打断 (user)
-# The v2 board (hello "keys": 15), in matrix order: 1 2 3 4 Esc / 5 6 7 8 删除(Backspace) / 批准 拒绝 下一个 / 说话 (2u) 回车.
+# The v2 board (hello "keys": 15), in matrix order: 1 2 3 4 Esc / 5 6 7 8 删除(Backspace) / 批准 拒绝 空格 / 说话 (2u) 回车
+# (the third key of row 3 was 下一个 until 12-28: Space is more use, user).
 # esc is a USB Escape key on the keypad itself, like talk and enter.
 DEFAULT_KEYS = {10: DEFAULT_KEYMAP["keys"],
                 15: ["slot1", "slot2", "slot3", "slot4", "esc", "slot5", "slot6", "slot7", "slot8", "backspace",
-                     "approve", "deny", "next", "talk", "enter"]}
+                     "approve", "deny", "key:space", "talk", "enter"]}
 
 # The keypad's look (user, 2026-11-29: changed from a settings app, no flashing): LED colours as [r, g, b], their
 # brightness [selected session key, other session keys, every other key] out of 255, a per-key trim (r, g, b out of
 # 255, for an LED that is off-tint), and the screen's state colours. These defaults are the firmware's own.
 NKEYS = 10
 DEFAULT_LOOK = {
-    "led": {"perm": [255, 90, 0], "work": [0, 70, 255], "done": [0, 220, 40], "read": [0, 60, 12],
-            "err": [255, 0, 0], "idle": [18, 18, 18], "approve": [40, 200, 75], "deny": [220, 45, 40],
-            "talk": [40, 0, 60], "talkOn": [170, 0, 255], "enter": [10, 10, 14], "enterOn": [200, 200, 200],
+    # 12-28: the light language (docs/visual-language.md); until now a fresh install got v1's colours here
+    "led": {"perm": [255, 150, 0], "work": [0, 110, 255], "done": [140, 40, 255], "read": [30, 8, 60],
+            "err": [255, 50, 0], "idle": [18, 18, 18], "approve": [40, 200, 75], "deny": [220, 45, 40],
+            "talk": [40, 0, 60], "talkOn": [170, 0, 255], "enter": [3, 37, 48], "enterOn": [0, 182, 203],
             "other": [10, 10, 14], "offline": [40, 0, 60], "esc": [150, 150, 150], "backspace": [255, 0, 110],
             "lv": [128, 25, 160],
             "trim": [[255, 255, 255]] * NKEYS,    # 12-27: no per-key trim (v1's key 5 blue cut fell on v2's Esc)

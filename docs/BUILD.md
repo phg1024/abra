@@ -1,5 +1,7 @@
 # Building an Abra
 
+[中文](BUILD.zh.md)
+
 From bare files to a keypad on your desk: order the board, print the case, wire the side parts, flash, install
 the Mac side. Parts: [BOM.md](BOM.md).
 

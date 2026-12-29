@@ -45,7 +45,7 @@ LGFX_Sprite canvas(&lcd);
 bool useCanvas = false;
 #endif
 
-static const char *FW = "0.65";
+static const char *FW = "0.66";
 
 // Watchdog (RP2040): if loop() stops for WDT_MS the chip reboots by itself. Before each step loop() writes a
 // breadcrumb into a watchdog scratch register, which survives that reboot; hello then reports where it stopped.
@@ -312,7 +312,7 @@ int optCount(const PQ &q) { return optList(q) ? q.nopt + 1 : (q.nopt < 4 ? q.nop
 // until the Mac sends its keymap (the daemon's DEFAULT_KEYMAP has the same order)
 #if defined(BOARD_V2)
 String keymap[NKEYS] = {"slot1", "slot2", "slot3", "slot4", "esc", "slot5", "slot6", "slot7", "slot8", "backspace",
-                        "approve", "deny", "next", "talk", "enter"};
+                        "approve", "deny", "key:space", "talk", "enter"};   // 12-28: Space, was next (user)
 #elif DIRECT_KEYS
 String keymap[NKEYS] = {"slot1", "slot2", "slot3", "slot4", "slot5", "slot6", "talk", "approve", "deny", "enter"};
 #else
@@ -2769,6 +2769,7 @@ void setup() {
   Keyboard.begin();
   Mouse.begin();
 #endif
+  for (int i = 0; i < NKEYS; i++) parseCustom(keymap[i], custKey[i]);   // the defaults' key:... entries, before a Mac
 #if DIRECT_KEYS
   for (int i = 0; i < NKEYS; i++) pinMode(KEY_PINS[i], INPUT_PULLUP);
 #else

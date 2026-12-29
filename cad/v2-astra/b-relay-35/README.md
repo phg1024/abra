@@ -1,6 +1,8 @@
-# B 电台，3.5 寸版本（v1 的屏）
+# B Relay, 3.5-inch version (the v1 screen)
 
-用户 12-25：先拆 v1，用它的 3.5 寸屏做一台 v2。2.4 寸版本（`../b-relay/`）不变，打印文件逐字节一致。
+[中文](README.zh.md)
+
+The user, 12-25: take v1 apart first and use its 3.5-inch screen to build a v2. The 2.4-inch version (`../b-relay/`) does not change; its print files stay byte-for-byte the same.
 
 ```
 cd cad/v2-astra
@@ -8,37 +10,37 @@ SCREEN=35 MPLCONFIGDIR=/tmp/astra-mpl TMPDIR=/tmp python3 -B build.py b
 SCREEN=35 /Applications/Blender.app/Contents/MacOS/Blender -b -t 8 --factory-startup --python-exit-code 1 -P render.py -- b-p2s-sky hero top
 ```
 
-结果（12-25）：装配检查全部通过；打印文件的 201 项尺寸复核也通过，最大误差 6e-06 mm。
+Result (12-25): all assembly checks pass. The 201 dimension re-checks of the print files also pass, with a largest error of 6e-06 mm.
 
-## 和 2.4 寸版的不同
+## How it differs from the 2.4-inch version
 
-- 外形 112 × 162.5，比原来长 18 mm。宽度没变：USB-C 口在已经做好的板子上，位置固定了宽度。屏幕前沿位置不变（主板本来就是按 3.5 寸屏排的），整机往后加长。
-- 屏：Hosyond 3.5 寸 ST7796S，320×480。板 98 × 55，孔距 92 × 49.5，玻璃 84 × 54.5，显示区 72 × 48，玻璃面到板背 6 mm（11-23 卷尺实测，约 ±1 mm，见 `docs/screen-dimensions.md`）。开窗 76 × 52，四边留 2 mm。屏板中心在显示区中心右边 2.5 mm，排针在右边。
-- 屏幕螺丝改用 M3 自攻：前两颗 14 mm，后两颗 20 mm。下壳垫柱、上壳螺丝柱的位置和间隙都已核对：玻璃离面板 0.40，压缩垫 1.85。
-- 光敏件、状态灯、拨动开关移到屏幕后面那一条（y = 107.8）：
-  - 左边：光敏件，旁边是 Abra 标志和字。
-  - 右边：麦克风图标，然后是拨动开关（转 90°，左右拨，带小帽凹槽），最右是状态灯。
-  - 侧件的套筒离屏板 0.9 mm。
-- 飞线：J2 → 压线盖 → 屏幕下面分两层走：沿 y 的一层在压线槽高度，沿 x 的一层再低 1.3 mm，交叉的线上下相隔 0.4 mm。
-  - 屏线接到右边排针剪短后的针脚上（排针塑料座保留，针在塑料座下剪到 3 mm，和 v1 一样）。
-  - 屏线按模块自己的顺序接：J2.4 GND→2，J2.5 3V3_LCD→1，J2.6 SCK→7，J2.7 MOSI→6，J2.8 RST→4，J2.9 DC→5，J2.10 CS→3，J2.11 BL→8。9–14 脚（MISO、触摸、SD）不接。
-  - 拨动开关：J2.14 接中间脚，J2.15 接右边脚（远离图标的一侧）。
-  - 最近两根线相距 0.31 mm；开盖抬起 20 mm 时，富余长度至少 6.2 mm。
-- 压线槽低 2.7 mm（屏比 2.4 寸低 2.3 mm，背面零件按 2.0 mm 高留空）。
+- Outline 112 × 162.5, 18 mm longer than before. The width is unchanged: the USB-C port is on the board that is already made, and its position fixes the width. The front edge of the screen stays where it was (the board was laid out for the 3.5-inch screen from the start), so the whole unit gets longer toward the back.
+- Screen: Hosyond 3.5-inch ST7796S, 320×480. Board 98 × 55, hole spacing 92 × 49.5, glass 84 × 54.5, active area 72 × 48, glass face to board back 6 mm (measured with a tape measure on 11-23, about ±1 mm, see `docs/screen-dimensions.md`). Window 76 × 52, 2 mm on each side. The screen board's centre is 2.5 mm right of the active area's centre; the header is on the right.
+- The screen screws are now M3 self-tapping: 14 mm for the front two, 20 mm for the back two. The positions and clearances of the standoffs in the bottom shell and the screw bosses in the top shell have been checked: glass to panel 0.40, compressed pad 1.85.
+- The light sensor, status LED and slide switch move to the strip behind the screen (y = 107.8):
+  - Left: the light sensor, with the Abra mark and lettering beside it.
+  - Right: the microphone icon, then the slide switch (turned 90°, slides left and right, with a recess for a small cap), and the status LED on the far right.
+  - The side parts' sleeves are 0.9 mm from the screen board.
+- Jumper wires: J2 → wire-clamp lid → under the screen in two layers. The layer running along y is at the clamp-channel height; the layer running along x is 1.3 mm lower. Crossing wires are 0.4 mm apart vertically.
+  - The screen wires go to the pins of the right-hand header after they are cut short (the header's plastic base stays; the pins are cut to 3 mm below the plastic base, as on v1).
+  - The screen wires follow the module's own order: J2.4 GND→2, J2.5 3V3_LCD→1, J2.6 SCK→7, J2.7 MOSI→6, J2.8 RST→4, J2.9 DC→5, J2.10 CS→3, J2.11 BL→8. Pins 9–14 (MISO, touch, SD) are not connected.
+  - Slide switch: J2.14 to the middle pin, J2.15 to the right pin (the side away from the icon).
+  - The closest two wires are 0.31 mm apart. With the lid lifted 20 mm, each wire has at least 6.2 mm of spare length.
+- The wire-clamp channel is 2.7 mm lower (the screen sits 2.3 mm lower than the 2.4-inch one, and 2.0 mm of height is kept clear for parts on its back).
 
-## 尺寸从哪来
+## Where the dimensions come from
 
-- 11-23 的实测（`docs/screen-dimensions.md`）：板、孔距、玻璃、显示区、深度 6、SD 卡座高 1.75。
-- v1 的外壳是按"显示区上下居中"做的，装出来没问题，所以这里也按居中。
-- 11-30 用户发的模块背面图（卖家图，按 98 × 55 缩放）：
-  - 排针 1 VCC、2 GND、3 CS、4 RST、5 DC、6 MOSI、7 SCK、8 LED、9 MISO、10–13 触摸、14 SD_CS，沿短边居中，第 1 脚在画面下方（靠按键）。
-  - SD 卡座在下边偏左，14P 排线座在左上，触摸芯片的软板在右上（正面看，排针在右）。
-  - 这几块都按实际位置建了避让体积，飞线和压线盖都避开了。
-- 没有记录、按典型值画的：屏板厚 1.6（总深度 6 是实测的，板厚只影响上下分配，误差由压缩垫吸收）；排针离板边 1.4（从图上量）。
+- The 11-23 measurements (`docs/screen-dimensions.md`): board, hole spacing, glass, active area, depth 6, SD card holder height 1.75.
+- The v1 case was made with the active area centred top to bottom, and it assembled fine, so this one is centred too.
+- The picture of the module's back the user sent on 11-30 (a seller's photo, scaled to 98 × 55):
+  - Header: 1 VCC, 2 GND, 3 CS, 4 RST, 5 DC, 6 MOSI, 7 SCK, 8 LED, 9 MISO, 10–13 touch, 14 SD_CS. It is centred along the short edge, with pin 1 at the bottom of the picture (toward the keys).
+  - The SD card holder is on the lower edge toward the left, the 14P ribbon connector at the top left, and the touch chip's flex at the top right (seen from the front, header on the right).
+  - Each of these has a clearance volume at its real position, and the jumper wires and wire-clamp lid avoid them.
+- Not recorded, drawn from typical values: screen board thickness 1.6 (the total depth of 6 is measured; board thickness only changes how it splits between above and below, and the compressed pad takes up the error); header 1.4 from the board edge (measured from the picture).
 
-## 电和固件
+## Power and firmware
 
-- 屏模块自带 662K 稳压和 LVC245 电平转换（背面图上的 U1、U2），v1 接 5 V。11-30 复审时也定过给它 5 V。现在 J2 只给 3.3 V（+3V3_LCD）。接 3.3 V 时，模块里的稳压后只剩约 3.0 V，背光会偏暗。
-- 两种接法：先接 J2.5 的 3.3 V 试，暗的话从板上 5 V 另飞一根线到屏的 VCC，J2.5 空着。
-- 固件要从 ST7789（240×320）换成 ST7796S（320×480），v1 固件里有现成的驱动。
-- 光敏件和状态灯的孔、压片还是按 3 mm 件画的；用户手上的是 5 mm GL5539 光敏电阻，状态灯待定。量好以后要改。
+- The screen module has its own 662K regulator and LVC245 level shifter (U1 and U2 in the picture of its back). v1 fed it 5 V. The 11-30 review also settled on 5 V for it. Now J2 only supplies 3.3 V (+3V3_LCD). On 3.3 V, only about 3.0 V is left after the module's regulator, and the backlight will be dimmer.
+- Two ways to wire it: try J2.5's 3.3 V first. If it is too dim, run a separate wire from 5 V on the board to the screen's VCC and leave J2.5 unconnected.
+- The firmware has to change from ST7789 (240×320) to ST7796S (320×480). The v1 firmware already has a driver.
+- The holes and keepers for the light sensor and status LED are still drawn for 3 mm parts. The user has a 5 mm GL5539 photoresistor, and the status LED is not chosen yet. These need changing once measured.

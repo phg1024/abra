@@ -1,5 +1,7 @@
 # 3.5" screen: mechanical dimensions
 
+[中文](screen-dimensions.zh.md)
+
 Hosyond "3.5inch 320x480 ... Capacitive Touch", silkscreen "3.5" TFT SPI 480X320 V1.0 / Capacitive Touch",
 14-pin header, SD slot on the back.
 

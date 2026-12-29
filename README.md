@@ -19,7 +19,7 @@ The language of the whole thing is light: **amber** = waiting for you, **blue** 
   knob past the last card shows the next eight (keys and lights follow the page), and it returns to the first page
   after 15 s.
 - **Answer:** approve / deny a permission request, or pick one of 2–4 options on the keys under the screen.
-- **Keys you can set:** every key's action (a session, approve, deny, next, talk, Enter, Esc, Backspace, or any
+- **Keys you can set:** every key's action (a session, approve, deny, next, talk, Enter, Space, Esc, Backspace, or any
   key combination such as ⌘Z) and its colour, from the Abra app; no reflash.
 - **Microphone:** a 48 kHz USB microphone ("Abra Mic") with a slide switch and a status light.
 - **Room light:** a light sensor dims the screen and keys in a dark room.
@@ -43,16 +43,21 @@ The language of the whole thing is light: **amber** = waiting for you, **blue** 
 | `app/` | the Abra app (SwiftUI, macOS 14+): keys, colours, status, menu bar icon; Chinese and English |
 | `pcb/` | the v2 board: generator scripts, KiCad files, Gerbers, BOM and placement files |
 | `cad/` | the case: generator scripts and ready-to-print STL files for the 3.5" and 2.4" screens |
-| `docs/` | [build guide](docs/BUILD.md), [parts list](docs/BOM.md), [visual language](docs/visual-language.md), key map |
+| `docs/` | [user guide](docs/GUIDE.md), [setup](docs/SETUP.md), [build guide](docs/BUILD.md), [parts list](docs/BOM.md), [visual language](docs/visual-language.md), key map. Each in English and Chinese (`*.zh.md`) |
 | `tests/` | daemon and hook tests (no hardware), the screen's Markdown parser (`test_md.cpp`), keypad and microphone tests (with the keypad) |
 
 ## Quick start
 
-1. Get the board made and do the bring-up checks: [docs/BUILD.md](docs/BUILD.md).
-2. Print a case and wire the screen and side parts (same guide).
-3. Flash: `sh firmware/build.sh v2 flash` ([firmware/README.md](firmware/README.md)).
-4. On the Mac: `sh install/install.sh`, `python3 install/install_hooks.py` (add `--codex` for Codex),
-   `sh app/build.sh`.
+**Let an AI agent set it up.** Open Claude Code, Codex or another coding agent and say:
+
+> Set up Abra on this Mac by following docs/SETUP.md in https://github.com/phg1024/abra
+
+It installs the background service, the hooks, the app and (if needed) the firmware, checks each step with
+`python3 install/doctor.py`, and asks you only for the things it can't do (plugging in, trusting Codex hooks).
+The same steps by hand: [docs/SETUP.md](docs/SETUP.md). Then read the one-page [user guide](docs/GUIDE.md).
+
+Building the hardware: get the board made and do the bring-up checks, print a case and wire the screen and side
+parts, all in [docs/BUILD.md](docs/BUILD.md).
 
 ## Licence
 
@@ -68,13 +73,13 @@ Abra 是一块配合编程智能体（Claude Code 和 OpenAI Codex）用的小�
 用来语音输入。
 
 整套东西靠灯说话：**琥珀** = 等你，**蓝** = 进行中，**紫** = 完成，**橙红** = 出错。屏幕、键灯和 logo 用同一组颜色
-（[视觉语言](docs/visual-language.md)）。
+（[视觉语言](docs/visual-language.zh.md)）。
 
 ## 能做什么
 
 - **总览**：8 张会话卡片对着键 1–8。按数字键整屏看那个会话（旋钮翻页），再按一次回总览；同时 Mac 上把那个会话的窗口切到前面。超过 8 个时，旋钮转过最后一张翻到下一页（按键和键灯跟着这一页），15 秒没动回第 1 页。
 - **回答**：批准 / 拒绝权限请求，或者在屏幕下方对着的键上选 2–4 个选项里的一个。
-- **键位可改**：每个键做什么（某个会话、批准、拒绝、下一个、说话、回车、Esc、删除，或者任意组合键，比如 ⌘Z）和它的颜色，
+- **键位可改**：每个键做什么（某个会话、批准、拒绝、下一个、说话、回车、空格、Esc、删除，或者任意组合键，比如 ⌘Z）和它的颜色，
   都在 Abra app 里改，不用刷固件。
 - **麦克风**：48 kHz 的 USB 麦克风（"Abra Mic"），有拨动开关和状态灯。
 - **环境光**：光敏电阻在暗处把屏幕和键灯调暗。
@@ -97,15 +102,18 @@ Abra 是一块配合编程智能体（Claude Code 和 OpenAI Codex）用的小�
 | `app/` | Abra app（SwiftUI，macOS 14+）：键位、颜色、状态、菜单栏图标，中英文 |
 | `pcb/` | v2 主板：生成脚本、KiCad 文件、Gerber、BOM 和贴片坐标 |
 | `cad/` | 外壳：生成脚本，3.5 寸和 2.4 寸屏两种可以直接打印的 STL |
-| `docs/` | [组装指南](docs/BUILD.md)、[零件清单](docs/BOM.md)、[视觉语言](docs/visual-language.md)、键位图 |
+| `docs/` | [使用说明](docs/GUIDE.zh.md)、[安装](docs/SETUP.zh.md)、[组装指南](docs/BUILD.zh.md)、[零件清单](docs/BOM.zh.md)、[视觉语言](docs/visual-language.zh.md)、键位图，都有中英文两版（`*.zh.md` 是中文） |
 | `tests/` | 守护程序和挂钩测试（不用硬件）、屏幕 Markdown 解析器测试（`test_md.cpp`）、键盘和麦克风测试（要接键盘） |
 
 ## 开始
 
-1. 做板子、按顺序做上电检查：[docs/BUILD.md](docs/BUILD.md)。
-2. 打印外壳，接屏幕和侧边小件（同一份指南）。
-3. 刷固件：`sh firmware/build.sh v2 flash`（[firmware/README.md](firmware/README.md)）。
-4. Mac 上：`sh install/install.sh`、`python3 install/install_hooks.py`（Codex 加 `--codex`）、`sh app/build.sh`。
+**让 AI agent 帮你装。** 打开 Claude Code、Codex 或别的编程 agent，对它说：
+
+> 按照 https://github.com/phg1024/abra 里的 docs/SETUP.zh.md，在这台 Mac 上装好 Abra
+
+它会装好后台服务、hook、app，需要时再刷固件，每一步都用 `python3 install/doctor.py` 检查；只有它做不了的事（插线、信任 Codex 的 hook）才会来问你。想自己装，照 [docs/SETUP.zh.md](docs/SETUP.zh.md) 一步步做。装好后看一页纸的[使用说明](docs/GUIDE.zh.md)。
+
+做硬件：做板子和上电检查、打印外壳、接屏幕和侧边小件，都在 [docs/BUILD.zh.md](docs/BUILD.zh.md)。
 
 ## 许可证
 
