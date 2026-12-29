@@ -246,6 +246,23 @@ try:
     th.join()
     check("codex: no key in its short wait -> no output (Codex asks itself)", box["r"][1] == "" and 1.5 < box["r"][2] < 4,
           box["r"])
+    # 12-29: a thread whose approvals go to Codex's auto-review: its PermissionRequest is not held or shown
+    roll = Path(CODEX_HOME) / "sessions" / "2026" / "12" / "29"
+    roll.mkdir(parents=True, exist_ok=True)
+    rf = roll / "rollout-2026-12-29T09-00-00-cx1.jsonl"
+    rf.write_text(json.dumps({"type": "event_msg", "payload": {"type": "thread_settings_applied",
+                  "thread_settings": {"approvals_reviewer": "auto_review"}}}) + "\n")
+    api("GET", "/state", controller=True)
+    t0 = time.time()
+    r = hook(ev("PermissionRequest", "cx1", tool_name="Bash", turn_id="t1", tool_input={"command": "ssh gpu ls"}), {}, CX)
+    s = session("cx1")
+    check("codex auto-review: no wait, no output, still working, nothing pending",
+          r[1] == "" and time.time() - t0 < 1.5 and s["state"] == "work" and not s["pending"], (r, s))
+    rf.write_text(rf.read_text() + json.dumps({"type": "event_msg", "payload": {"type": "thread_settings_applied",
+                  "thread_settings": {"approvals_reviewer": "user"}}}) + "\n")
+    th, box = cx_perm()
+    check("codex back to user approvals: waits again", (session("cx1")["pending"] or {}).get("waiting"), session("cx1"))
+    th.join()
     hook(ev("Interrupt", "cx1", turn_id="t1"), {}, CX)
     check("codex interrupt -> idle, nothing pending", session("cx1")["state"] == "idle" and not session("cx1")["pending"])
     hook(ev("Stop", "cx1", turn_id="t2", last_assistant_message="tests pass"), {}, CX)

@@ -31,6 +31,7 @@ Python 3.9 standard library only (runs on /usr/bin/python3).
 import glob
 import json
 import os
+import re
 import secrets
 import select
 import subprocess
@@ -112,6 +113,45 @@ def token():
 
 _titles = {}
 _codex_names = {"mtime": 0, "names": {}}
+
+
+_codex_rollouts = {}
+CODEX_REVIEWER_RE = re.compile(r'^\s*approvals_reviewer\s*=\s*"([^"]+)"', re.M)
+
+
+def codex_reviewer(sid):
+    """who answers this Codex thread's approval requests: "user", or Codex's own auto-review (12-29: with
+    approvals_reviewer = auto_review / guardian_subagent, Codex still runs the PermissionRequest hook, then its
+    reviewer decides and the user is never asked; the keypad showed those as waiting for the user). Read from the
+    thread's last thread_settings_applied in its rollout (~/.codex/sessions, read-only), else config.toml, else user."""
+    home = CODEX_INDEX.parent
+    try:
+        path = _codex_rollouts.get(sid)
+        if not path or not path.exists():
+            path = next(iter(sorted((home / "sessions").glob(f"*/*/*/rollout-*-{sid}.jsonl"))), None)
+            if path:
+                _codex_rollouts[sid] = path
+        if path:
+            with path.open("rb") as f:
+                f.seek(0, 2)
+                size = f.tell()
+                f.seek(max(0, size - (4 << 20)))
+                tail = f.read().decode("utf-8", "replace")
+            for line in reversed(tail.splitlines()):
+                if '"thread_settings_applied"' not in line:
+                    continue
+                try:
+                    r = json.loads(line)["payload"]["thread_settings"].get("approvals_reviewer")
+                except (ValueError, KeyError, TypeError, AttributeError):
+                    continue
+                if r:
+                    return r
+        m = CODEX_REVIEWER_RE.search((home / "config.toml").read_text())
+        if m:
+            return m.group(1)
+    except OSError:
+        pass
+    return "user"
 
 
 def codex_title(sid):
@@ -469,6 +509,11 @@ def handle_event(ev):
             else:
                 release(s)               # the dialog was answered elsewhere: stop waiting
                 step(s, "prompt" if name == "UserPromptSubmit" else "tool")
+        elif name == "PermissionRequest" and s.get("agent") == "codex" and codex_reviewer(s["id"]) != "user":
+            # Codex's auto-review answers this one, not the user: the session just keeps working (12-29)
+            log("codex", "auto-review", s["id"][:8], ev.get("tool_name") or "")
+            release(s)
+            step(s, "tool")
         elif name == "PermissionRequest":
             release(s)
             # a question or a plan has its own dialog (AskUserQuestion is answered through PreToolUse): not here

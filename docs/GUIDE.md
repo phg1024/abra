@@ -127,4 +127,5 @@ the same colours as the keys. Choose "Open Abra…" for settings:
   terminal, and there is no window to jump to.
 - **Codex** (command line and desktop app): cards, states, opening a session, jumping to its window, and approve
   or deny from the keypad (jumping opens the thread in the Codex app). Choice questions from Codex can't be answered
-  on the keypad yet.
+  on the keypad yet. When Codex's own auto-review answers approvals, those never reach the keypad: the session just
+  keeps working.
