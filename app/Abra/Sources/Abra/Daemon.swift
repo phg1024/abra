@@ -96,6 +96,11 @@ struct Daemon {
         try JSONDecoder().decode(Look.self, from: try await request("look", body: try JSONEncoder().encode(look)))
     }
 
+    /// the keypad's language: "system", "zh" or "en" (12-29: the keypad follows the app's language)
+    static func setLang(_ lang: String) async throws {
+        _ = try await request("look", body: try JSONSerialization.data(withJSONObject: ["lang": lang]))
+    }
+
     static func reset() async throws -> Look {
         try JSONDecoder().decode(Look.self, from: try await request("look", body: Data(#"{"reset": true}"#.utf8)))
     }

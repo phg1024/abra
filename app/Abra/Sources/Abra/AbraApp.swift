@@ -169,6 +169,7 @@ final class Model: ObservableObject {
         appLang = l
         if l == .system { UserDefaults.standard.removeObject(forKey: "lang") } else { UserDefaults.standard.set(l.rawValue, forKey: "lang") }
         lang = l
+        Task { try? await Daemon.setLang(l.rawValue) }   // the keypad's words follow the app's language
     }
 
     func load() async {
@@ -177,6 +178,7 @@ final class Model: ObservableObject {
             lastSent = l
             look = l
             keymap = try await Daemon.keymap()
+            try? await Daemon.setLang(appLang.rawValue)      // the keypad speaks the app's language
             error = nil
         } catch {
             self.error = error.localizedDescription

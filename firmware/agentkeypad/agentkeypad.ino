@@ -45,7 +45,7 @@ LGFX_Sprite canvas(&lcd);
 bool useCanvas = false;
 #endif
 
-static const char *FW = "0.70";
+static const char *FW = "0.71";
 
 // Watchdog (RP2040): if loop() stops for WDT_MS the chip reboots by itself. Before each step loop() writes a
 // breadcrumb into a watchdog scratch register, which survives that reboot; hello then reports where it stopped.
@@ -208,6 +208,15 @@ int fontsState = 0;                          // 0 ok, 1 no fonts in flash, 2 fon
 #include "cjk_fonts.h"
 #include "cjk_fp12.h"     // FP12: Fusion Pixel 12 px, Chinese and Latin, the tab strip (user, 2026-11-29)
 #include "cjk_wq16.h"     // WQ16: WenQuanYi Bitmap Song 16 px, Chinese in the body and titles (user, 2026-11-29)
+#endif
+
+// The screen's words in Chinese or English (user, 12-29): the Mac sends cfg "lang" ("zh" / "en", following the Abra
+// app or the Mac's language); kept in the EEPROM sector so the keypad starts in it without the Mac too. Session
+// names and agents' text are shown as they come. TR("中文", "English").
+bool uiEn = true;
+#define TR(zh, en) ((const char *)(uiEn ? (en) : (zh)))   // a macro: a function here would move the sketch's prototypes
+#if defined(ARDUINO_ARCH_RP2040)
+#include <EEPROM.h>
 #endif
 
 struct Slot {
@@ -677,6 +686,16 @@ void applyCfg(JsonObject d) {
     }
   }
   if (d["idle"].is<int>()) cfg.idleMin = d["idle"];
+  if (d["lang"].is<const char *>()) {
+    bool en = strcmp(d["lang"], "zh") != 0;
+    if (en != uiEn) {
+      uiEn = en;
+#if defined(ARDUINO_ARCH_RP2040)
+      EEPROM.write(0, en ? 'e' : 'z');   // only when it changes: a flash sector write stops both cores ~50 ms
+      EEPROM.commit();
+#endif
+    }
+  }
   JsonObject s = d["scr"];
 #if !defined(BOARD_V2)                 // v2 keeps Cadabra's colours on its screen
   if (s) {
@@ -722,12 +741,13 @@ void onLine(const String &line) {
   } else if (!strcmp(t, "ack")) {
     String a = d["a"] | "";
     if (a == "focus") {
-      if (!(d["ok"] | false)) setToast(String("App: ") + (const char *)(d["error"] | "?"));
+      if (!(d["ok"] | false)) setToast(String(TR("打不开：", "App: ")) + (const char *)(d["error"] | "?"));
     } else if (d["ok"] | false) {
-      setToast(a == "approve" ? "Approved" : a == "deny" ? "Denied" : a == "seen" ? "Marked read" :
-               a == "answer" ? "已回答" : a == "pass" ? "请在 Claude Code 里回答" : a);
+      setToast(a == "approve" ? TR("已批准", "Approved") : a == "deny" ? TR("已拒绝", "Denied") :
+               a == "seen" ? TR("已标为看过", "Marked read") : a == "answer" ? TR("已回答", "Answered") :
+               a == "pass" ? TR("请在 Claude Code 里回答", "Answer in Claude Code") : a.c_str());
     } else {
-      setToast(String("Failed: ") + (const char *)(d["error"] | "?"));
+      setToast(String(TR("没成功：", "Failed: ")) + (const char *)(d["error"] | "?"));
     }
   }
 }
@@ -770,14 +790,14 @@ void moveSel(int dir) {
 
 // select the next session (after the current one, wrapping) that is waiting for a permission answer
 void nextWaiting() {
-  if (!nslots) return setToast("No sessions");
+  if (!nslots) return setToast(TR("没有会话", "No sessions"));
   int idx = -1;
   for (int i = 0; i < nslots; i++)
     if (slots[i].n == sel) idx = i;
   for (int k = 1; k <= nslots; k++) {
     Slot &s = slots[(idx + k + nslots) % nslots];
     if (s.st == "perm") {
-      if (s.n == sel) return setToast("No other session is waiting");
+      if (s.n == sel) return setToast(TR("没有别的会话在等你", "No other session is waiting"));
       sel = s.n;
       noteShown();
       userPicked();
@@ -785,14 +805,14 @@ void nextWaiting() {
       return;
     }
   }
-  setToast("Nothing is waiting");
+  setToast(TR("没有在等你的", "Nothing is waiting"));
 }
 
 // the answer (or, pass, "answer it in Claude Code") to the selected session's choices
 void optSend(bool pass) {
   Slot *s = slotByN(sel);
   if (!s) return;
-  if (!pass && millis() - shownAt < SHOW_MS) return setToast("先看一眼再按");
+  if (!pass && millis() - shownAt < SHOW_MS) return setToast(TR("先看一眼再按", "Read it first, then press"));
   JsonDocument d;
   d["t"] = "act";
   d["a"] = pass ? "pass" : "answer";
@@ -814,7 +834,8 @@ void optSend(bool pass) {
 // confirm the question shown: on to the next one still unanswered, or send them all
 void optConfirm() {
   PQ &q = pr.q[qi];
-  if (!picks[qi] && hi < 0) return setToast(pr.perm ? "Pick one first: 1-3, or Approve / Deny" : "Pick one first");
+  if (!picks[qi] && hi < 0) return setToast(pr.perm ? TR("先选一项：按 1–3，或按批准 / 拒绝", "Pick one first: 1-3, or Approve / Deny")
+                                                      : TR("先选一项", "Pick one first"));
   if (!picks[qi] && hi < q.nopt) picks[qi] = 1 << hi;    // nothing chosen yet: the knob's choice
   if (!picks[qi]) return optSend(true);                   // the knob on "answer in Claude Code"
   for (int k = 1; k < pr.nq; k++) {
@@ -875,7 +896,7 @@ bool optAction(const String &a) {
     return true;
   }
   if (a == "knob") {
-    if (hi < 0) setToast("Turn the knob to a choice first");   // a permission request: nothing chosen yet
+    if (hi < 0) setToast(TR("先转旋钮选一项", "Turn the knob to a choice first"));   // a permission request: nothing chosen yet
     else if (hi >= q.nopt) optSend(true);
     else if (q.multi) optChoose(hi);
     else {
@@ -918,7 +939,7 @@ void doAction(const String &a) {
   if (a == "nextperm") return nextWaiting();
 #if defined(BOARD_V2)
   if (a == "nextpage") {               // the knob held (12-28): the next eight sessions, round to the first
-    if (npages() < 2) return setToast("Only one page");
+    if (npages() < 2) return setToast(TR("只有一页", "Only one page"));
     page = (page + 1) % npages();
     zoomed = false;
     sel = slotAt(page * 8 + 1) ? slotAt(page * 8 + 1)->n : sel;
@@ -940,13 +961,13 @@ void doAction(const String &a) {
     }
     return;
   }
-  if (!macReady) return setToast("Mac not connected");
+  if (!macReady) return setToast(TR("Mac 没连上", "Mac not connected"));
   Slot *s = slotByN(sel);
-  if (!s) return setToast("No session selected");
+  if (!s) return setToast(TR("没有选中会话", "No session selected"));
   if (a == "approve" || a == "deny") {
-    if (!s->rid.length()) return setToast("Nothing to approve here");
-    if (!s->waiting) return setToast("Answer this one in Claude Code");
-    if (millis() - shownAt < SHOW_MS) return setToast("Read it first, then press");
+    if (!s->rid.length()) return setToast(TR("这里没有要批准的", "Nothing to approve here"));
+    if (!s->waiting) return setToast(TR("这个请在 Claude Code 里回答", "Answer this one in Claude Code"));
+    if (millis() - shownAt < SHOW_MS) return setToast(TR("先看一眼再按", "Read it first, then press"));
   }
   JsonDocument d;
   d["t"] = "act";
@@ -1559,11 +1580,12 @@ void starAt(G &g, int cx, int cy, int r, uint16_t col) {   // Cadabra's gold sta
 #endif
 
 const char *stateLabel(const Slot &s) {   // v2's screen
-  if (s.st == "perm") return s.tool == "AskUserQuestion" ? "要你选" : s.rid.length() ? "要你批准" : "等你回答";
-  if (s.st == "work") return "进行中";
-  if (s.st == "done") return s.unread ? "完成 · 新" : "完成";
-  if (s.st == "err") return "出错";
-  return "空闲";
+  if (s.st == "perm") return s.tool == "AskUserQuestion" ? TR("要你选", "Pick one") : s.rid.length() ? TR("要你批准", "Approve?")
+                                                                                     : TR("等你回答", "Needs you");
+  if (s.st == "work") return TR("进行中", "Working");
+  if (s.st == "done") return s.unread ? TR("完成 · 新", "Done · new") : TR("完成", "Done");
+  if (s.st == "err") return TR("出错", "Error");
+  return TR("空闲", "Idle");
 }
 
 const char *stateName(const Slot &s) {
@@ -2232,9 +2254,9 @@ template <typename G>
 void drawKeyMap(G &g) {
   g.fillScreen(rgbHex(KM_BG));
   g.setTextColor(rgbHex(KM_INK));
-  mixDraw(g, "Keyboard mode", 16, 14, F_TITLE);
+  mixDraw(g, TR("键盘模式", "Keyboard mode"), 16, 14, F_TITLE);
   g.setTextColor(rgbHex(KM_SUB));
-  mixDraw(g, "No Mac: the keys type, the knob scrolls", 16, KM_SUB_Y, F_BODY);
+  mixDraw(g, TR("没连 Mac：按键直接打字，旋钮滚动", "No Mac: the keys type, the knob scrolls"), 16, KM_SUB_Y, F_BODY);
 #if KEYMAP_PAGE
   for (int i = 0; i < NKEYS; i++) drawKeyCell(g, i);
   // the knob: a ring over units 3-4 of rows 1-2 (v2: rows 3-4), "Scroll" between an up and a down arrow
@@ -2248,7 +2270,7 @@ void drawKeyMap(G &g) {
   g.fillTriangle(cx, cy - 34, cx - 9, cy - 22, cx + 9, cy - 22, rgbHex(KM_KNOB));
   g.fillTriangle(cx, cy + 34, cx - 9, cy + 22, cx + 9, cy + 22, rgbHex(KM_KNOB));
   g.setTextColor(rgbHex(KM_INK));
-  mixDraw(g, "Scroll", cx - mixWidth(g, "Scroll", F_BOLD) / 2, cy - 9, F_BOLD);
+  mixDraw(g, TR("滚动", "Scroll"), cx - mixWidth(g, TR("滚动", "Scroll"), F_BOLD) / 2, cy - 9, F_BOLD);
 #endif
 }
 
@@ -2330,8 +2352,9 @@ void drawOverview(G &g) {
     int other = 0;
     for (int i = 0; i < nslots; i++)
       if (i / 8 != page && (slots[i].st == "perm" || slots[i].st == "err")) other++;
-    String f = String("第 ") + (page + 1) + "/" + npages() + " 页 · 旋钮转过最后一张翻页";
-    if (other) f += String(" · 另一页有 ") + other + " 个要你看";
+    String f = uiEn ? String("Page ") + (page + 1) + "/" + npages() + " · turn past the last card for the next"
+                    : String("第 ") + (page + 1) + "/" + npages() + " 页 · 旋钮转过最后一张翻页";
+    if (other) f += uiEn ? String(" · ") + other + " waiting on another page" : String(" · 另一页有 ") + other + " 个要你看";
     g.setTextColor(rgbHex(other ? S_PERM : S_MUTED));
     mixDraw(g, f, 8, FOOT_Y + 4, F_TAB);
   }
@@ -2351,7 +2374,7 @@ void drawZoom(G &g, const Slot &s) {
   if (s.rid.length()) {
     g.setTextColor(rgbHex(S_TOOL));
     mixDraw(g, (s.tool.length() ? s.tool : String("Request")) + ":", 12, y, F_BOLD);
-    String hint = s.waiting ? "批准 / 拒绝" : "在 Claude Code 里回答";
+    String hint = s.waiting ? TR("批准 / 拒绝", "Approve / Deny") : TR("在 Claude Code 里回答", "Answer in Claude Code");
     g.setTextColor(s.waiting ? rgbHex(S_DONE) : rgbHex(S_MUTED));
     mixDraw(g, hint, 468 - mixWidth(g, hint, F_BOLD), y, F_BOLD);
     g.setTextColor(rgbHex(S_TEXT));
@@ -2362,7 +2385,8 @@ void drawZoom(G &g, const Slot &s) {
   }
   g.drawFastHLine(8, FOOT_Y - 1, 464, rgbHex(S_LINE));
   g.setTextColor(rgbHex(S_MUTED));
-  mixDraw(g, String("旋钮翻页 · 按旋钮或再按 ") + k + " 回总览", 8, FOOT_Y + 4, F_TAB);
+  mixDraw(g, uiEn ? String("Knob scrolls · press it or ") + k + " again for the overview"
+                  : String("旋钮翻页 · 按旋钮或再按 ") + k + " 回总览", 8, FOOT_Y + 4, F_TAB);
 }
 
 // choices: a permission request (allow once / always / deny) or the agent's question; boxes over keys 1-4, or a list
@@ -2372,7 +2396,7 @@ void drawPrompt(G &g, const Slot &s, Prompt &p) {
   bool list = optList(q);
   int n = optCount(q);
   uint16_t black = rgbHex(0x000000);
-  String right = p.perm ? "要你批准" : "要你选";
+  String right = p.perm ? TR("要你批准", "Approve?") : TR("要你选", "Pick one");
   if (p.nq > 1) right += String(" · ") + (qi + 1) + "/" + p.nq;
   gradTitle(g, String(keyNum(s.n)) + "  " + s.name, right, S_PERM, true);
   int y = 44;
@@ -2385,7 +2409,7 @@ void drawPrompt(G &g, const Slot &s, Prompt &p) {
       g.drawRoundRect(x, y, w, 40, 6, on ? rgbHex(S_PERM) : rgbHex(S_EDGE));
       if (on) g.drawRoundRect(x + 1, y + 1, w - 2, 38, 5, rgbHex(S_PERM));
       g.setTextColor(on ? rgbHex(S_TEXT) : rgbHex(S_MUTED));
-      String head = p.q[j].head.length() ? p.q[j].head : String("问题 ") + (j + 1);
+      String head = p.q[j].head.length() ? p.q[j].head : String(TR("问题 ", "Question ")) + (j + 1);
       mixDraw(g, fitText(g, head, F_TAB, w - 12), x + 7, y + 3, F_TAB);
       String a;
       for (int i = 0; i < p.q[j].nopt; i++)
@@ -2394,7 +2418,7 @@ void drawPrompt(G &g, const Slot &s, Prompt &p) {
           a += p.q[j].lab[i];
         }
       g.setTextColor(a.length() ? rgbHex(S_DONE) : on ? rgbHex(S_PERM) : rgbHex(S_MUTED));
-      String line = on ? "正在选" : "还没选";
+      String line = on ? TR("正在选", "Choosing") : TR("还没选", "Not chosen");
       if (a.length()) line = String("✓ ") + a;
       mixDraw(g, fitText(g, line, F_TAB, w - 12), x + 7, y + 20, F_TAB);
     }
@@ -2419,9 +2443,12 @@ void drawPrompt(G &g, const Slot &s, Prompt &p) {
     y = drawWrapped(g, q.text, 12, y, 456, lh, list ? y + 2 * lh : hintY - 2, big ? F_TITLE : F_BOLD);
   }
   if (!list) {
-    String hint = p.perm ? String("按 1–") + n + " 选、回车确认 · 批准键 = 允许，拒绝键 = 拒绝"
-                         : String(q.multi ? "可多选：按 1–" : "按 1–") + n + (q.multi ? " 勾选，回车确认" : " 选，回车确认");
-    if (q.nopt >= 4) hint += " · Esc 在 Claude Code 里回答";
+    String hint = uiEn ? (p.perm ? String("1–") + n + " to pick, Return to confirm · Approve = allow, Deny = deny"
+                                 : String(q.multi ? "Pick any: 1–" : "1–") + n + (q.multi ? " to tick, Return to confirm"
+                                                                                      : " to pick, Return to confirm"))
+                       : (p.perm ? String("按 1–") + n + " 选、回车确认 · 批准键 = 允许，拒绝键 = 拒绝"
+                                 : String(q.multi ? "可多选：按 1–" : "按 1–") + n + (q.multi ? " 勾选，回车确认" : " 选，回车确认"));
+    if (q.nopt >= 4) hint += TR(" · Esc 在 Claude Code 里回答", " · Esc: answer in Claude Code");
     g.setTextColor(rgbHex(S_MUTED));
     mixDraw(g, fitText(g, hint, F_TAB, 464), 10, hintY, F_TAB);
     for (int i = 0; i < n; i++) {
@@ -2445,8 +2472,9 @@ void drawPrompt(G &g, const Slot &s, Prompt &p) {
       g.setTextColor(on ? col : black);
       String num(i + 1);
       mixDraw(g, num, x + 18 - mixWidth(g, num, F_KEY) / 2, boxY + 9, F_KEY);
-      String lab = other ? String(p.perm ? "拒绝并说明" : "其他") : q.lab[i];
-      String desc = other ? String(p.perm ? "在 Claude Code 里写原因" : "在 Claude Code 里回答") : q.desc[i];
+      String lab = other ? String(p.perm ? TR("拒绝并说明", "Deny and explain") : TR("其他", "Other")) : q.lab[i];
+      String desc = other ? String(p.perm ? TR("在 Claude Code 里写原因", "Write why in Claude Code")
+                                          : TR("在 Claude Code 里回答", "Answer in Claude Code")) : q.desc[i];
       String l1, l2;
       twoLines(g, lab, F_KEY, w - 40, w - 40, l1, l2);
       g.setTextColor(onTxt);
@@ -2479,15 +2507,17 @@ void drawPrompt(G &g, const Slot &s, Prompt &p) {
     g.setTextColor(black);
     String num(i + 1);
     mixDraw(g, num, 28 - mixWidth(g, num, F_KEY) / 2, yy + 12, F_KEY);
-    String lab = other ? String(p.perm ? "拒绝并说明" : "其他") : q.lab[i];
-    String desc = other ? String(p.perm ? "在 Claude Code 里写原因" : "在 Claude Code 里回答") : q.desc[i];
+    String lab = other ? String(p.perm ? TR("拒绝并说明", "Deny and explain") : TR("其他", "Other")) : q.lab[i];
+    String desc = other ? String(p.perm ? TR("在 Claude Code 里写原因", "Write why in Claude Code")
+                                        : TR("在 Claude Code 里回答", "Answer in Claude Code")) : q.desc[i];
     g.setTextColor(on ? col : rgbHex(S_TEXT));
     mixDraw(g, fitText(g, (on ? String("✓ ") : String("")) + lab, F_KEY, 410), 50, yy + 3, F_KEY);
     g.setTextColor(rgbHex(S_MUTED));
     mixDraw(g, fitText(g, desc, F_TAB, 410), 50, yy + 24, F_TAB);
   }
   g.setTextColor(rgbHex(S_MUTED));
-  String hint = String("旋钮选 · 按下确认 · 也可以按 1–") + n + (q.multi ? " · 可多选，回车确认" : "");
+  String hint = uiEn ? String("Knob to pick · press to confirm · or 1–") + n + (q.multi ? " · pick any, Return to confirm" : "")
+                     : String("旋钮选 · 按下确认 · 也可以按 1–") + n + (q.multi ? " · 可多选，回车确认" : "");
   mixDraw(g, fitText(g, hint, F_TAB, 400), 8, FOOT_Y + 4, F_TAB);
 }
 #endif
@@ -2506,7 +2536,7 @@ void drawUI(G &g) {
     g.setTextColor(rgbHex(S_TEXT));
     mixDraw(g, "Agent Keypad", 16, 40, F_TITLE);
     g.setTextColor(rgbHex(S_MUTED));
-    mixDraw(g, online ? "No sessions" : "Waiting for Mac...", 16, 80, F_BODY);
+    mixDraw(g, online ? TR("没有会话", "No sessions") : TR("在等 Mac 连上…", "Waiting for Mac..."), 16, 80, F_BODY);
   } else {
 #if defined(BOARD_V2)
     Prompt *p = online ? promptFor(s) : nullptr;
@@ -2872,6 +2902,8 @@ void usbMicBegin() {
 void setup() {
 #if defined(ARDUINO_ARCH_RP2040)
   wdtReboot = watchdog_enable_caused_reboot();   // only our own watchdog, not the bootrom reboot after a UF2 copy
+  EEPROM.begin(256);
+  uiEn = EEPROM.read(0) != 'z';                  // the language last sent from the Mac; English until one is
   lastCrumb = watchdog_hw->scratch[0];
   lastOp = watchdog_hw->scratch[1];
   lastOpAt = watchdog_hw->scratch[2];

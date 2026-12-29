@@ -118,7 +118,8 @@ the same colours as the keys. Choose "Open Abra…" for settings:
 - **Keys**: set any key's action (a session, Approve, Deny, Next session, Talk, Return, Space, Esc, Delete, or a
   shortcut such as ⌘Z) and its colour. Changes apply right away, with no reflashing.
 - **Colours**: key light brightness and colours.
-- **Status**: whether the keypad is connected, the language (English or Chinese), and opening at login.
+- **Status**: whether the keypad is connected, the language (English or Chinese), and opening at login. The keypad's
+  screen uses the same language; session names and the agents' own text stay as they are.
 
 ## Supported agents
 

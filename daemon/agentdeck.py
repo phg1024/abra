@@ -13,7 +13,8 @@ HTTP (all requests need the header X-Agentdeck-Token: <~/.config/agentdeck/token
   POST /keymap    {"keys": [...]} (an action from KEY_ACTIONS or "key:<combo>" per key) or {"reset": true}: saved in
                   keymap.json and sent to the keypad at once (the Abra app)
   GET  /look      the keypad's colours and brightness (~/.config/agentdeck/look.json over DEFAULT_LOOK)
-  POST /look      change some of them ({"led": {...}, "scr": {...}}, see DEFAULT_LOOK) or {"reset": true}; saved and
+  POST /look      change some of them ({"led": {...}, "scr": {...}, "lang": "zh"|"en"|"system"}, see DEFAULT_LOOK) or
+                  {"reset": true}; saved and
                   sent to the keypad at once. The keypad settings app (app/) uses these two and /demo.
   POST /demo      {"what": a colour's name in DEFAULT_LOOK["led"], "ms": 5000}: the keypad shows it on its keys
 
@@ -91,7 +92,37 @@ DEFAULT_LOOK = {
     "scr": {"perm": [255, 140, 0], "work": [60, 130, 255], "done": [40, 200, 90], "err": [240, 60, 60],
             "idle": [120, 120, 120]},
     "idle": 15,         # minutes untouched before the keypad's idle mode (LEDs off, screen dim); 0 = never
-}
+    "lang": "system",   # the keypad's words (12-29): "zh", "en", or "system" (the Mac's first language); names stay
+}                       # as the agents give them
+LANGS = ("system", "zh", "en")
+_mac_lang = {"at": 0.0, "v": "en"}
+
+
+def mac_lang():
+    """the Mac's first preferred language, "zh" or "en" (AGENTDECK_SYSTEM_LANG overrides it, for the tests)"""
+    env = os.environ.get("AGENTDECK_SYSTEM_LANG")
+    if env in ("zh", "en"):
+        return env
+    if time.time() - _mac_lang["at"] > 60:
+        try:
+            out = subprocess.run(["defaults", "read", "-g", "AppleLanguages"], capture_output=True, text=True,
+                                 timeout=3).stdout
+            first = next((x.strip(' ",') for x in out.splitlines() if x.strip(' ",()')), "en")
+            _mac_lang["v"] = "zh" if first.lower().startswith("zh") else "en"
+        except (OSError, subprocess.SubprocessError):
+            pass
+        _mac_lang["at"] = time.time()
+    return _mac_lang["v"]
+
+
+def ui_lang():
+    """the keypad's language now, zh or en"""
+    v = look().get("lang", "system")
+    return v if v in ("zh", "en") else mac_lang()
+
+
+def L(zh, en):
+    return en if ui_lang() == "en" else zh
 outbox = []             # lines for the keypad from other threads (look changes, demos)
 
 lock = threading.Lock()
@@ -397,7 +428,8 @@ def rule_text(sugg):
     """the "always allow" choice in words: the rules a permission suggestion adds"""
     rules = [r.get("toolName", "") + (f"({r['ruleContent']})" if r.get("ruleContent") else "")
              for r in sugg.get("rules") or []]
-    return ("以后 " + ", ".join(rules) + " 不再问")[:100]
+    rules = ", ".join(rules)
+    return (L(f"以后 {rules} 不再问", f"Don't ask again for {rules}"))[:100]
 
 
 def perm_prompt(ev):
@@ -406,11 +438,11 @@ def perm_prompt(ev):
     have none), deny. The keypad adds its own last choice, answering in Claude Code (deny and explain)."""
     sugg = next((x for x in ev.get("permission_suggestions") or []
                  if isinstance(x, dict) and x.get("type") == "addRules" and x.get("behavior") == "allow"), None)
-    opts, acts = [["允许", "只这一次"]], ["allow"]
+    opts, acts = [[L("允许", "Allow"), L("只这一次", "Just this once")]], ["allow"]
     if sugg:
-        opts.append(["总是允许", rule_text(sugg)])
+        opts.append([L("总是允许", "Always allow"), rule_text(sugg)])
         acts.append("always")
-    opts.append(["拒绝", ""])
+    opts.append([L("拒绝", "Deny"), ""])
     acts.append("deny")
     return {"k": "perm", "qs": [{"h": ev.get("tool_name", ""), "q": "", "m": 0, "o": opts}]}, acts, sugg
 
@@ -514,6 +546,7 @@ def handle_event(ev):
             log("codex", "auto-review", s["id"][:8], ev.get("tool_name") or "")
             release(s)
             step(s, "tool")
+            return None                  # nothing to hold: the hook prints nothing and Codex goes on
         elif name == "PermissionRequest":
             release(s)
             # a question or a plan has its own dialog (AskUserQuestion is answered through PreToolUse): not here
@@ -691,6 +724,7 @@ def set_keymap(change):
 def keypad_look(nkeys):
     """look() for a keypad with nkeys keys: the per-key trim only fits the keypad it was set on"""
     lk = look()
+    lk["lang"] = ui_lang()               # the keypad gets "zh" or "en", never "system"
     if nkeys != NKEYS:
         lk["led"].pop("trim", None)
     return lk
@@ -711,6 +745,10 @@ def _rgb(v):
 def merge_look(base, change):
     """base with what change names replaced; ValueError for a name or value that does not fit DEFAULT_LOOK"""
     out = json.loads(json.dumps(base))
+    if "lang" in change:
+        if change["lang"] not in LANGS:
+            raise ValueError("lang: system, zh or en")
+        out["lang"] = change["lang"]
     if "idle" in change:
         v = change["idle"]
         if not isinstance(v, int) or isinstance(v, bool) or not 0 <= v <= 240:
@@ -747,12 +785,16 @@ def look():
 
 
 def set_look(change):
-    new = json.loads(json.dumps(DEFAULT_LOOK)) if change.get("reset") else merge_look(look(), change)
+    if change.get("reset"):              # colours back to the defaults; the language is not a colour: kept
+        new = json.loads(json.dumps(DEFAULT_LOOK))
+        new["lang"] = look().get("lang", "system")
+    else:
+        new = merge_look(look(), change)
     tmp = CONF / "look.json.tmp"
     tmp.write_text(json.dumps(new, indent=1))
     tmp.replace(CONF / "look.json")
     with lock:
-        outbox.append(dict(new, t="cfg"))
+        outbox.append(dict(new, lang=ui_lang() if new.get("lang") not in ("zh", "en") else new["lang"], t="cfg"))
     return new
 
 

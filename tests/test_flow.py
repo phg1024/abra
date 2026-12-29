@@ -21,6 +21,7 @@ TMP = tempfile.mkdtemp(prefix="agentdeck-test-")
 CODEX_HOME = tempfile.mkdtemp(prefix="agentdeck-codex-")
 (Path(CODEX_HOME) / "session_index.jsonl").write_text(json.dumps({"id": "cx1", "thread_name": "修登录页"}) + "\n")
 ENV = dict(os.environ, AGENTDECK_PORT=PORT, AGENTDECK_DIR=TMP, AGENTDECK_WAIT_S="4", AGENTDECK_CODEX_WAIT_S="2",
+           AGENTDECK_SYSTEM_LANG="zh",
            CODEX_HOME=CODEX_HOME,
            AGENTDECK_SERIAL="/nonexistent/agentdeck-test", AGENTDECK_TEST_CHOICES="1")
 DESK = {"CLAUDE_CODE_ENTRYPOINT": "claude-desktop", "CLAUDE_CODE_HOST_SESSION_ID": "local_test"}
@@ -246,6 +247,24 @@ try:
     th.join()
     check("codex: no key in its short wait -> no output (Codex asks itself)", box["r"][1] == "" and 1.5 < box["r"][2] < 4,
           box["r"])
+    # 12-29: the keypad's language: its words (the choices here) in English, then back to the Mac's (zh in the tests)
+    api("POST", "/look", {"lang": "en"})
+    api("GET", "/state", controller=True)
+    th, box = cx_perm()
+    p = session("cx1")["pending"]
+    check("lang en: choices in English", [o[0] for o in p["q"]["qs"][0]["o"]] == ["Allow", "Deny"], p)
+    api("GET", "/state", controller=True)
+    api("POST", "/key", {"action": "deny", "session": "cx1", "rid": p["rid"]})
+    th.join()
+    lk = api("POST", "/look", {"reset": True})
+    check("colour reset keeps the language", lk.get("lang") == "en", lk)
+    try:
+        api("POST", "/look", {"lang": "fr"})
+        bad = False
+    except urllib.error.HTTPError:
+        bad = True
+    check("lang: only system, zh, en", bad)
+    api("POST", "/look", {"lang": "system"})
     # 12-29: a thread whose approvals go to Codex's auto-review: its PermissionRequest is not held or shown
     roll = Path(CODEX_HOME) / "sessions" / "2026" / "12" / "29"
     roll.mkdir(parents=True, exist_ok=True)
@@ -256,6 +275,13 @@ try:
     t0 = time.time()
     r = hook(ev("PermissionRequest", "cx1", tool_name="Bash", turn_id="t1", tool_input={"command": "ssh gpu ls"}), {}, CX)
     s = session("cx1")
+    try:                                 # straight to the daemon: the hook script hides a daemon error
+        api("POST", "/event", dict(ev("PermissionRequest", "cx1", tool_name="Bash", tool_input={"command": "ls"}),
+                                   _agent="codex"))
+        ok = True
+    except urllib.error.HTTPError as e:
+        ok = e
+    check("codex auto-review: the daemon answers it without an error", ok is True, ok)
     check("codex auto-review: no wait, no output, still working, nothing pending",
           r[1] == "" and time.time() - t0 < 1.5 and s["state"] == "work" and not s["pending"], (r, s))
     rf.write_text(rf.read_text() + json.dumps({"type": "event_msg", "payload": {"type": "thread_settings_applied",
