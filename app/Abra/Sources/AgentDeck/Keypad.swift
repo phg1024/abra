@@ -151,7 +151,10 @@ extension Deck {
         locked { outbox.removeAll() }
         var lastRx = now(), lastTx = 0.0
         var lastLine: Data?
+        // a long-lived thread has no autorelease pool that drains on its own: without one per pass, every JSON
+        // line Foundation builds here (about 20 a second) stays in memory (12-29: 2.8 GB after 77 minutes)
         while true {
+            let quiet: Bool = try autoreleasepool {
             let msgs = try port.read(0.15)
             let t = now()
             if !msgs.isEmpty {
@@ -236,6 +239,9 @@ extension Deck {
                 try port.send(["t": "hb"])
                 lastTx = t
             }
+            return false
+            }
+            if quiet { return true }
         }
     }
 
@@ -243,6 +249,7 @@ extension Deck {
         var skip: [String: Double] = [:]     // port -> time before which it is not tried again
         var known = Set<String>()            // ports that have been a keypad: a silent one (rebooting) is retried soon
         while true {
+            autoreleasepool {
             for path in globPaths(cfg.serialGlob) {
                 if (skip[path] ?? 0) > now() { continue }
                 do {
@@ -255,6 +262,7 @@ extension Deck {
                     if !locked({ keypad["port"].truthy }) { skip[path] = now() + 5 }
                     log("keypad port", path, "\(error)")
                 }
+            }
             }
             Thread.sleep(forTimeInterval: 1)
         }

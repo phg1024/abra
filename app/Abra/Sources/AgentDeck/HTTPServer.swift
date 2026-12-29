@@ -65,17 +65,21 @@ final class HTTPServer: @unchecked Sendable {
         setsockopt(c, SOL_SOCKET, SO_RCVTIMEO, &tv, socklen_t(MemoryLayout<timeval>.size))
         var buf = [UInt8]()
         let sep: [UInt8] = [13, 10, 13, 10]
-        while true {
+        // one autorelease pool per request: a keep-alive connection's thread lives for minutes, and Foundation's
+        // autoreleased JSON buffers would pile up until it ends
+        var more = true
+        while more {
+            more = autoreleasepool { () -> Bool in
             var headEnd: Int?
             while true {
                 if let i = find(buf, sep) { headEnd = i; break }
-                if buf.count > 65536 || !recvMore(c, &buf) { return }
+                if buf.count > 65536 || !recvMore(c, &buf) { return false }
             }
             let head = String(decoding: buf[..<headEnd!], as: UTF8.self)
             buf.removeFirst(headEnd! + 4)
             var lines = head.components(separatedBy: "\r\n")
             let first = lines.removeFirst().split(separator: " ")
-            guard first.count >= 2 else { return }
+            guard first.count >= 2 else { return false }
             var headers: [String: String] = [:]
             for l in lines {
                 guard let colon = l.firstIndex(of: ":") else { continue }
@@ -83,9 +87,9 @@ final class HTTPServer: @unchecked Sendable {
                     l[l.index(after: colon)...].trimmingCharacters(in: .whitespaces)
             }
             let n = Int(headers["content-length"] ?? "0") ?? 0
-            guard n >= 0, n < 32 << 20 else { return }
+            guard n >= 0, n < 32 << 20 else { return false }
             while buf.count < n {
-                if !recvMore(c, &buf) { return }
+                if !recvMore(c, &buf) { return false }
             }
             let body = Data(buf[..<n])
             buf.removeFirst(n)
@@ -96,7 +100,8 @@ final class HTTPServer: @unchecked Sendable {
             var resp = "HTTP/1.1 \(code) \(reason(code))\r\nContent-Type: application/json\r\nContent-Length: \(out.count)\r\n"
             if !keepAlive { resp += "Connection: close\r\n" }
             resp += "\r\n"
-            guard sendAll(c, Data(resp.utf8) + out), keepAlive else { return }
+            return sendAll(c, Data(resp.utf8) + out) && keepAlive
+            }
         }
     }
 
