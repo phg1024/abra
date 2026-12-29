@@ -30,19 +30,22 @@ arduino-cli lib install FastLED LovyanGFX ArduinoJson
 ```
 sh firmware/build.sh v2                        # 编译
 launchctl bootout gui/$(id -u)/dev.abra.agentdeck   # 守护进程占着串口；烧录时先停掉它
-sh firmware/build.sh v2 flash                  # 编译 + 烧录（把 UF2 拷到 RP2350 盘，或走 USB）
+sh firmware/build.sh v2 flash                  # 编译 + 烧录程序（大约 10 秒）
 sh install/install.sh                          # 重新启动守护进程
 ```
 
+字库（Noto Sans SC 和 JetBrains Mono，大约 7.7 MB）不编进程序：`tools/fontblob.py` 把 `agentkeypad/cjk_*.h` 里的字形表打包成一块数据，放在闪存 8 MB 处，`agentkeypad/fonts_blob.h` 记下它的 CRC。`build.sh v2 fonts` 写字库（大约 2 分钟：bootrom 每秒只写约 65 KB），只要写一次，字库改了才再写；`build.sh v2 all` 先写程序再写字库。没有字库的键盘开机时显示「No fonts in flash」，只能用内置字体显示英文；它的 hello 里带 `"fonts"`（ok / missing / other），`install/doctor.py` 会检查。烧录时 `build.sh` 先在串口上做一次 1200 波特率的触发，让正在运行的板子重启成 `RP2350` 盘，再把 UF2 拷进去。
+
 新板子的 flash 是空的，插上后自己就会出现一个 `RP2350` 盘。已经有固件、但 USB 上找不到的板子：插上 USB 时短接 **JP1 (BOOT)**，
-就会出现 `RP2350` 盘。然后 `build.sh v2 flash` 会把 UF2 拷进去。
+就会出现 `RP2350` 盘。然后 `build.sh v2 all` 会把程序和字库都拷进去。
 
 `build.sh` 的全部目标：
 
 | 命令 | 编译的是 |
 |---|---|
 | `sh firmware/build.sh` 或 `sh firmware/build.sh pico [flash]` | v1，Raspberry Pi Pico（默认）。烧录：把 UF2 拷到 `RPI-RP2` 盘（插上时按住 BOOTSEL），或走 USB |
-| `sh firmware/build.sh v2 [flash]` | v2 板 |
+| `sh firmware/build.sh v2 [flash]` | v2 板：程序 |
+| `sh firmware/build.sh v2 fonts` / `v2 all` | v2：只写字库 / 先写程序再写字库 |
 | `TOUCH=1 sh firmware/build.sh v2 [flash]` | 带屏幕触摸的 v2 板：只用于把触摸改线到 J2.8 / J2.10 的板子（`docs/v2-touch-rewire.png`） |
 | `sh firmware/build.sh nano [port]` | Arduino Nano ESP32；给了端口就走 DFU 上传（用 `firmware/.venv` 里的 esptool 和 Homebrew 的 dfu-util） |
 

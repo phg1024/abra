@@ -6,3 +6,4 @@ app/*/.build/
 __pycache__/
 *.pyc
 .DS_Store
+firmware/build-v2-fonts/

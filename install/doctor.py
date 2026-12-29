@@ -145,6 +145,10 @@ def main():
     check("firmware", (vtuple(have) >= vtuple(want)) if connected and want else None,
           f"keypad firmware up to date (keypad {have or '?'}, this checkout {want or '?'})",
           "Flash it: SETUP step 4 (sh firmware/build.sh v2 flash, with the service stopped)")
+    fonts = kp.get("fonts")      # firmware 0.69+: the fonts live in their own part of the flash
+    check("fonts", (fonts == "ok") if connected and fonts else None,
+          f"keypad fonts match this checkout ({fonts or '?'})",
+          "Flash the fonts: sh firmware/build.sh v2 fonts (about 2 minutes, with the service stopped)")
     mic = "Abra Mic" in run("system_profiler", "SPAudioDataType") if connected else None
     check("mic", mic, "\"Abra Mic\" shows up as a microphone", "Unplug and replug the keypad; check its firmware.",
           required=False)

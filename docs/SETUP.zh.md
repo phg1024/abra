@@ -83,13 +83,13 @@ arduino-cli lib install FastLED@3.10.5 LovyanGFX@1.2.25 ArduinoJson@7.4.3
 
 ```sh
 launchctl bootout gui/$(id -u)/dev.abra.agentdeck   # 后台服务占着键盘的串口，先停掉
-sh firmware/build.sh v2 flash                       # 编译，然后拷到 RP2350 盘或者通过 USB 上传
+sh firmware/build.sh v2 all                         # 编译；先写程序（几秒），再写字库（约 2 分钟）
 sh install/install.sh                               # 重新启动后台服务：刷写失败了也要运行
 ```
 
 `build.sh` 会往它找到的第一个 `/dev/cu.usbmodem*` 上传，先把别的开发板拔掉。
 
-键盘会自己重启。跑一下自检：`keypad` 和 `firmware` 应该通过，`mic` 应该能找到「Abra Mic」。这份固件是给 3.5 寸屏的。
+字库放在闪存里单独的一块：`all` 两样都写，以后更新只要 `sh firmware/build.sh v2 flash`（只写程序，大约 10 秒）。`sh firmware/build.sh v2 fonts` 只写字库。键盘会自己重启。跑一下自检：`keypad`、`firmware` 和 `fonts` 应该通过，`mic` 应该能找到「Abra Mic」。这份固件是给 3.5 寸屏的。
 
 ## 5. Abra app
 
@@ -117,7 +117,7 @@ python3 install/install_hooks.py            # 第 2 步用过 --codex 的话也�
 python3 install/doctor.py                   # 它会告诉你 app 或固件要不要重新编译
 ```
 
-`firmware` 没通过就做第 4c 步。`app-current` 没通过就运行 `sh app/build.sh`，然后退出 Abra 再打开。
+`firmware` 没通过就做第 4c 步，把 `all` 换成 `flash`；`fonts` 没通过就换成 `fonts`。`app-current` 没通过就运行 `sh app/build.sh`，然后退出 Abra 再打开。
 
 ## 卸载
 
@@ -138,7 +138,8 @@ rm -rf ~/Applications/Abra.app
 |---|---|
 | `service-answers` | `sh install/install.sh`，然后看 `~/Library/Logs/agentdeck.log` 的最后几行 |
 | `keypad` | 换一根线（有的线只能充电）或换一个口。屏幕不亮：做第 4 步 |
-| `firmware` | 第 4c 步 |
+| `firmware` | 第 4c 步，用 `flash`（只写程序） |
+| `fonts` | 第 4c 步，用 `fonts`。写好之前，屏幕开机时会显示「No fonts in flash」，只能显示英文 |
 | `mic` | 拔下键盘再插上。还是没有：重新刷固件（4c） |
 | `claude-hooks` | `python3 install/install_hooks.py`，然后重开 Claude Code 会话 |
 | `codex-hooks` | 照第 2 步加 `--codex`，并让用户重新信任 hook（hook 有改动时 Codex 会再问一次） |

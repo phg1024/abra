@@ -45,7 +45,7 @@ LGFX_Sprite canvas(&lcd);
 bool useCanvas = false;
 #endif
 
-static const char *FW = "0.68";
+static const char *FW = "0.69";
 
 // Watchdog (RP2040): if loop() stops for WDT_MS the chip reboots by itself. Before each step loop() writes a
 // breadcrumb into a watchdog scratch register, which survives that reboot; hello then reports where it stopped.
@@ -197,12 +197,13 @@ struct MixFont {
 // v2 (user, 2026-12-25: nicer fonts, now that there is room): smooth 4-bit Noto Sans SC for Chinese and Latin alike,
 // JetBrains Mono for commands (fonts-licences/, OFL-NotoSansSC.txt); firmware/tools/cjkfont.py lists the commands
 // (12-26: one step up from 17 / 24 / 13, the user found them small)
-#include "cjk_n20.h"      // N20: body
-#include "cjk_n20b.h"     // N20B: bold body, names, labels
-#include "cjk_n28b.h"     // N28B: titles
-#include "cjk_n15.h"      // N15: the tab strip
-#include "cjk_n17b.h"     // N17B: the key map's key labels ("Right Ctrl" in one unit)
-#include "cjk_jm18.h"     // JM18: monospaced Latin
+// 12-28 (user): the tables (cjk_n20.h etc.) are not compiled in: firmware/tools/fontblob.py packs them into a blob
+// of their own at FONT_BLOB_ADDR, flashed once with `build.sh v2 fonts`, so an update writes only the program
+// (about 1 MB, seconds) and not 8 MB of fonts (two minutes at the bootrom's ~65 KB/s). fontsBegin() points these at it.
+#include "fonts_blob.h"
+static_assert(sizeof(CJKGlyph) == 12, "tools/fontblob.py packs a CJKGlyph in 12 bytes");
+CJKFont N20, N20B, N28B, N15, N17B, JM18;   // N20 body, N20B bold, N28B titles, N15 tabs, N17B key labels, JM18 mono
+int fontsState = 0;                          // 0 ok, 1 no fonts in flash, 2 fonts from another build (still used)
 #else
 #include "cjk_fonts.h"
 #include "cjk_fp12.h"     // FP12: Fusion Pixel 12 px, Chinese and Latin, the tab strip (user, 2026-11-29)
@@ -440,6 +441,9 @@ void sendSimple(const char *t) {
     d["app"] = "agentkeypad";
     d["fw"] = FW;
     d["keys"] = NKEYS;
+#if defined(BOARD_V2)
+    d["fonts"] = fontsState == 0 ? "ok" : fontsState == 1 ? "missing" : "other";   // the doctor's "fonts" check
+#endif
 #if defined(ARDUINO_ARCH_RP2040)
     if (wdtReboot) {                // the watchdog rebooted us: say where loop() was when it stopped
       d["boot"] = "watchdog";
@@ -1538,12 +1542,44 @@ const char *stateName(const Slot &s) {
 // Text in two fonts (user, 2026-11-24): Latin in FreeSans (Helvetica/Arial style), commands in FreeMono, Chinese
 // in Noto Sans SC (Source Han Sans, picked over efont); one baseline for both.
 #if defined(BOARD_V2)
-static const MixFont F_TITLE = {nullptr, &N28B, 26};
-static const MixFont F_BODY = {nullptr, &N20, 19};
-static const MixFont F_BOLD = {nullptr, &N20B, 19};
-static const MixFont F_MONO = {nullptr, &N20, 19, &JM18};           // commands and code: JetBrains Mono, Chinese in N20
-static const MixFont F_TAB = {nullptr, &N15, 14};
-static const MixFont F_KEY = {nullptr, &N17B, 16};
+static MixFont F_TITLE = {nullptr, &N28B, 26};     // not const: with no fonts in flash, fontsBegin gives them a
+static MixFont F_BODY = {nullptr, &N20, 19};       // built-in Latin font
+static MixFont F_BOLD = {nullptr, &N20B, 19};
+static MixFont F_MONO = {nullptr, &N20, 19, &JM18};           // commands and code: JetBrains Mono, Chinese in N20
+static MixFont F_TAB = {nullptr, &N15, 14};
+static MixFont F_KEY = {nullptr, &N17B, 16};
+
+// the fonts in flash (tools/fontblob.py's layout): point N20 etc. at their tables there
+void fontsBegin() {
+  const uint8_t *b = (const uint8_t *)FONT_BLOB_ADDR;
+  uint32_t ver, crc, nf;
+  memcpy(&ver, b + 4, 4);
+  memcpy(&crc, b + 8, 4);
+  memcpy(&nf, b + 12, 4);
+  if (memcmp(b, "ABFT", 4) || ver != 1 || nf > 16) {
+    fontsState = 1;            // none: Latin in the built-in fonts, no Chinese, and the screen says how to fix it
+    F_TITLE.lat = &fonts::FreeSansBold12pt7b;
+    F_BODY.lat = F_MONO.lat = F_TAB.lat = &fonts::FreeSans9pt7b;
+    F_BOLD.lat = F_KEY.lat = &fonts::FreeSansBold9pt7b;
+    F_MONO.latc = nullptr;
+    return;
+  }
+  fontsState = crc == FONT_BLOB_CRC ? 0 : 2;
+  struct { const char *name; CJKFont *f; } want[] = {{"N20", &N20}, {"N20B", &N20B}, {"N28B", &N28B}, {"N15", &N15},
+                                                     {"N17B", &N17B}, {"JM18", &JM18}};
+  for (uint32_t i = 0; i < nf; i++) {
+    const uint8_t *e = b + 16 + 24 * i;
+    uint32_t c, g, bits;
+    uint16_t n;
+    memcpy(&c, e + 8, 4);
+    memcpy(&g, e + 12, 4);
+    memcpy(&bits, e + 16, 4);
+    memcpy(&n, e + 20, 2);
+    for (auto &w : want)
+      if (!strncmp((const char *)e, w.name, 8))
+        *w.f = {(const uint16_t *)(b + c), (const CJKGlyph *)(b + g), b + bits, n, e[22], e[23]};
+  }
+}
 static const int BODY_LH = 27, TAB_LH = 17, FOOT_TY = 2, KM_SUB_Y = 47;   // line heights; footer text, key map subtitle
 #else
 static const MixFont F_TITLE = {&fonts::FreeSansBold12pt7b, &SC22B, 21};
@@ -2859,9 +2895,24 @@ void setup() {
   delay(150);
   lcd.init();
 #endif
+#if defined(BOARD_V2)
+  fontsBegin();
+#endif
   lcd.setRotation(1);  // landscape 480x320 (v2 too: the bring-up test's 0x28 only held without LovyanGFX's own init,
                        // whose display function control sets the gate scan the other way; rotation 5 came out upside down)
   lcd.setBrightness(BL_ON);
+#if defined(BOARD_V2)
+  if (fontsState) {            // say it on the panel itself, in its built-in font, before anything else is drawn
+    lcd.fillScreen(TFT_BLACK);
+    lcd.setFont(&fonts::FreeSans12pt7b);
+    lcd.setTextColor(0xFD20);
+    lcd.drawString(fontsState == 1 ? "No fonts in flash" : "Fonts from another build", 20, 110);
+    lcd.setFont(&fonts::FreeSans9pt7b);
+    lcd.setTextColor(TFT_WHITE);
+    lcd.drawString("On the Mac: sh firmware/build.sh v2 fonts", 20, 160);
+    delay(fontsState == 1 ? 6000 : 3000);
+  }
+#endif
 #if defined(BOARD_V2)
   canvas.setColorDepth(16);  // the RP2350's 520 KB holds a 16-bit page (300 KB); 8 bit if it does not
   useCanvas = canvas.createSprite(480, 320) != nullptr;

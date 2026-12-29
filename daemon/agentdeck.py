@@ -573,7 +573,7 @@ def snapshot():
     # "order": the session's place on the keypad (0 = key 1 of page 1), None off the keypad; the app's dots follow it
     for i, x in enumerate(sorted((x for x in out if x["slot"] is not None), key=priority)):
         x["order"] = i
-    return {"now": now, "sessions": out, "keypad": {k: keypad.get(k) for k in ("port", "fw", "since", "up", "heap", "vsys", "als", "mic", "amb", "mn", "mms", "mlv", "mus", "musx", "mdr")}}
+    return {"now": now, "sessions": out, "keypad": {k: keypad.get(k) for k in ("port", "fw", "fonts", "since", "up", "heap", "vsys", "als", "mic", "amb", "mn", "mms", "mlv", "mus", "musx", "mdr")}}
 
 
 def log(*a):
@@ -827,7 +827,7 @@ def serve_keypad(path):
             hello = next((m for m in port.read(0.2) if m.get("t") == "hello" and m.get("app") == "agentkeypad"), None)
         if not hello:
             return False
-        keypad.update(port=path, fw=hello.get("fw"), since=time.time(), last_rx=time.time())
+        keypad.update(port=path, fw=hello.get("fw"), fonts=hello.get("fonts"), since=time.time(), last_rx=time.time())
         nkeys = hello.get("keys") if isinstance(hello.get("keys"), int) else NKEYS
         keypad["nkeys"] = nkeys
         if hello.get("boot"):
@@ -835,7 +835,7 @@ def serve_keypad(path):
                 "(1 serial in, 2 hello/hb, 3 keys, 4 LEDs, 5 touch, 6 screen); last local op:",
                 {1: "key", 2: "knob", 3: "press", 4: "hold", 5: "tap", 6: "swipe", 7: "talk", 8: "enter", 9: "scroll"}.get(hello.get("op"), hello.get("op")),
                 hello.get("opv"), "at", hello.get("opago"), "ms after boot")
-        log("keypad connected", path, "fw", hello.get("fw"), "keys", nkeys)
+        log("keypad connected", path, "fw", hello.get("fw"), "keys", nkeys, *(["fonts", hello["fonts"]] if hello.get("fonts") else []))
         port.send(dict(keymap(nkeys), t="keymap"))
         port.send(dict(keypad_look(nkeys), t="cfg"))
         with lock:

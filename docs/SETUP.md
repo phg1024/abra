@@ -102,13 +102,15 @@ firmware, skip this: the flash step resets it over USB.
 
 ```sh
 launchctl bootout gui/$(id -u)/dev.abra.agentdeck   # the service holds the keypad's port; stop it first
-sh firmware/build.sh v2 flash                       # compile, then copy to RP2350 or upload over USB
+sh firmware/build.sh v2 all                         # compile; the program (seconds), then the fonts (~2 min)
 sh install/install.sh                               # start the service again: run it even if the flash failed
 ```
 
 `build.sh` uploads to the first `/dev/cu.usbmodem*` it finds: unplug other boards first.
 
-The keypad restarts on its own. Run the doctor: `keypad` and `firmware` should pass, and `mic` should find
+The fonts live in a part of the flash of their own: `all` writes both, and later updates need only
+`sh firmware/build.sh v2 flash` (the program, about 10 seconds). `sh firmware/build.sh v2 fonts` writes the fonts
+alone. The keypad restarts on its own. Run the doctor: `keypad`, `firmware` and `fonts` should pass, and `mic` should find
 "Abra Mic". The firmware is for the 3.5-inch screen.
 
 ## 5. The Abra app
@@ -143,7 +145,7 @@ python3 install/install_hooks.py            # and --codex, if step 2 used it: pi
 python3 install/doctor.py                   # it says if the app or the firmware needs rebuilding
 ```
 
-If `firmware` fails, do step 4c. If `app-current` fails, run `sh app/build.sh`, then quit and reopen Abra.
+If `firmware` fails, do step 4c with `flash` instead of `all`; if `fonts` fails, with `fonts`. If `app-current` fails, run `sh app/build.sh`, then quit and reopen Abra.
 
 ## Remove
 
@@ -167,7 +169,8 @@ backups beside the Claude Code and Codex settings.
 |---|---|
 | `service-answers` | `sh install/install.sh`, then read the end of `~/Library/Logs/agentdeck.log` |
 | `keypad` | Try another cable (some carry power only) or another port. Dark screen: step 4 |
-| `firmware` | Step 4c |
+| `firmware` | Step 4c, with `flash` (the program only) |
+| `fonts` | Step 4c, with `fonts`. Until then the screen shows "No fonts in flash" at start and Latin text only |
 | `mic` | Unplug and replug the keypad. Still missing: reflash (4c) |
 | `claude-hooks` | `python3 install/install_hooks.py`, then restart the Claude Code sessions |
 | `codex-hooks` | `--codex` as in step 2, and the person trusts the hooks again (Codex asks after any change) |
