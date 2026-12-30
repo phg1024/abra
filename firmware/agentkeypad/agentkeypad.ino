@@ -45,7 +45,7 @@ LGFX_Sprite canvas(&lcd);
 bool useCanvas = false;
 #endif
 
-static const char *FW = "0.71";
+static const char *FW = "0.72";
 
 // Watchdog (RP2040): if loop() stops for WDT_MS the chip reboots by itself. Before each step loop() writes a
 // breadcrumb into a watchdog scratch register, which survives that reboot; hello then reports where it stopped.
@@ -214,6 +214,7 @@ int fontsState = 0;                          // 0 ok, 1 no fonts in flash, 2 fon
 // app or the Mac's language); kept in the EEPROM sector so the keypad starts in it without the Mac too. Session
 // names and agents' text are shown as they come. TR("中文", "English").
 bool uiEn = true;
+uint32_t langDirtyAt = 0;    // the language changed and is not in the EEPROM yet: when (0 = saved); see saveLangWhenIdle
 #define TR(zh, en) ((const char *)(uiEn ? (en) : (zh)))   // a macro: a function here would move the sketch's prototypes
 #if defined(ARDUINO_ARCH_RP2040)
 #include <EEPROM.h>
@@ -690,10 +691,9 @@ void applyCfg(JsonObject d) {
     bool en = strcmp(d["lang"], "zh") != 0;
     if (en != uiEn) {
       uiEn = en;
-#if defined(ARDUINO_ARCH_RP2040)
-      EEPROM.write(0, en ? 'e' : 'z');   // only when it changes: a flash sector write stops both cores ~50 ms
-      EEPROM.commit();
-#endif
+      // saved later, by saveLangWhenIdle: writing the flash sector here, in the middle of reading the Mac's lines,
+      // stopped both cores and USB ~50 ms and the keypad stopped hearing the Mac (12-29, after the 0.71 flash)
+      if (!langDirtyAt) langDirtyAt = millis() | 1;
     }
   }
   JsonObject s = d["scr"];
@@ -752,6 +752,9 @@ void onLine(const String &line) {
   }
 }
 
+bool rxPartial = false;      // half a line from the Mac is in readSerial's buffer
+static volatile bool micLive = false;   // the Mac has the mic stream open (set by the USB audio callbacks below)
+
 void readSerial() {
   static String buf;
   while (Serial.available()) {
@@ -763,6 +766,25 @@ void readSerial() {
       buf += c;
     }
   }
+  rxPartial = buf.length() > 0;
+}
+
+// Write a changed language to the EEPROM at a quiet moment. The commit erases and programs a flash sector with
+// interrupts off and the other core parked (~50 ms), so: no byte from the Mac waiting or half read, 150 ms since the
+// Mac's last line (it sends one at least each second, so there is a gap before the next), and the mic stream closed;
+// if the stream stays open, it is written anyway after 30 s (one short gap in the sound, once).
+void saveLangWhenIdle() {
+#if defined(ARDUINO_ARCH_RP2040)
+  if (!langDirtyAt) return;
+  uint32_t now = millis();
+  if (Serial.available() || rxPartial || now - lastFromMac < 150) return;
+  if (micLive && now - langDirtyAt < 30000) return;
+  EEPROM.write(0, uiEn ? 'e' : 'z');
+  EEPROM.commit();
+  langDirtyAt = 0;
+#else
+  langDirtyAt = 0;
+#endif
 }
 
 // ---------- actions ----------
@@ -2806,7 +2828,6 @@ static uint32_t micWr() { return ((uint32_t)dma_hw->ch[micDma].write_addr - (uin
 static const uint32_t PCM_N = 2048;                // 42 ms at 48 kHz
 static int16_t micPcm[PCM_N];
 static volatile uint32_t pcmW = 0, pcmR = 0;
-static volatile bool micLive = false;              // the Mac has the stream open
 
 // core 0, USB task: the stream opened (start from now) / closed
 extern "C" void umic_reset(void) { pcmR = pcmW; micLive = true; }
@@ -3164,4 +3185,5 @@ void loop() {
     drawScreen();
   }
 #endif
+  saveLangWhenIdle();      // after this pass's reading and drawing, so no screen write is cut in half
 }
