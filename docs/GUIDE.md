@@ -42,7 +42,12 @@ For a Claude desktop or Codex session, selecting it (opening it, or resting on i
 its window forward on the Mac. A session you open for 1.5 seconds or more counts as seen once you leave it.
 
 **More than eight sessions**: hold the knob down for a moment, or turn it past the last card, to show the next eight. The keys and lights follow
-the page. After 15 seconds untouched, Abra goes back to the first page. It shows up to 16 sessions.
+the page. After 15 seconds untouched, Abra goes back to the first page.
+
+**More than 16 sessions**: the keypad holds 16. A session that is new, or that does something again, takes the
+place of the session that has been quiet the longest among those you have read or that are idle. A session that is
+waiting for you, unread or running keeps its place, and so does one you used on the keypad in the last 10 minutes.
+The session that lost its place is still there: it comes back to the keypad as soon as it does something.
 
 ## Read a reply
 

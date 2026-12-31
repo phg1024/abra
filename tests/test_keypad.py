@@ -166,6 +166,18 @@ try:
     check("seen -> done, read", kp.wait_for(lambda m: m.get("t") == "state" and m["s"][0]["st"] == "done"
                                             and m["s"][0]["u"] == 0) is not None)
 
+    # more sessions than keys (12-30): the session just used on the keypad keeps its key, though it is read and
+    # has been quiet for longer than the others; the next longest-quiet one gives up its key instead
+    for i in range(15):
+        hook(ev("SessionStart", session_id=f"f{i}"))
+        time.sleep(0.02)
+    hook(ev("SessionStart", session_id="g1"))
+    by = {x["id"]: x["slot"] for x in state()["sessions"]}
+    check("17th session: the one in use on the keypad keeps its key", by["s1"] == 1 and by["g1"] is not None
+          and by["f0"] is None and sorted(v for v in by.values() if v) == list(range(1, 17)), by)
+    for sid in [f"f{i}" for i in range(15)] + ["g1"]:
+        hook(ev("SessionEnd", session_id=sid, reason="other"))
+
     kp.beating = False
     check("keypad quiet -> detached", until(lambda: state()["keypad"]["port"] is None, 7))
     t0 = time.time()

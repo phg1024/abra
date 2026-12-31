@@ -125,6 +125,7 @@ public final class Session {
     public var active = 0.0
     public var seeded = false
     var openedByKeypad = 0.0
+    var usedOnKeypad = 0.0     // the last key, knob press or answer for it on the keypad
     var turn: Double?          // a seeded session: the desktop app's last turn it was read at
     var summaryFor: JSON = .null
 

@@ -95,6 +95,7 @@ extension Deck {
             return (s, p.map { now() - $0.at < MIN_SHOWN_S } ?? false)
         }
         guard let s else { return ["ok": false, "error": "empty slot"] }
+        locked { s.usedOnKeypad = now() }       // in use on the keypad: it keeps its key (claimSlot)
         switch a.str {
         case "approve", "deny", "answer":
             if tooSoon { return ["ok": false, "error": "too soon: look at the request first"] }

@@ -32,7 +32,9 @@ CODEX_HOME = tempfile.mkdtemp(prefix="agentdeck-codex-")
 ENV = dict(os.environ, AGENTDECK_PORT=PORT, AGENTDECK_DIR=TMP, AGENTDECK_WAIT_S="4", AGENTDECK_CODEX_WAIT_S="2",
            AGENTDECK_SYSTEM_LANG="zh",
            CODEX_HOME=CODEX_HOME,
-           AGENTDECK_SERIAL="/nonexistent/agentdeck-test", AGENTDECK_TEST_CHOICES="1")
+           AGENTDECK_SERIAL="/nonexistent/agentdeck-test", AGENTDECK_TEST_CHOICES="1",
+           # this Mac's own desktop sessions are left out: they would take keys of their own
+           AGENTDECK_DESKTOP_SESSIONS=tempfile.mkdtemp(prefix="agentdeck-desk-"))
 DESK = {"CLAUDE_CODE_ENTRYPOINT": "claude-desktop", "CLAUDE_CODE_HOST_SESSION_ID": "local_test"}
 fails = []
 
@@ -304,6 +306,48 @@ try:
     check("codex stop -> done + unread", session("cx1")["state"] == "done" and session("cx1")["unread"])
     hook(ev("SessionEnd", "cx1", reason="other"), {}, CX)
     check("codex session end removes it", all(s["id"] != "cx1" for s in api("GET", "/state")["sessions"]))
+
+    # more sessions than keys (user, 12-30): a new one takes the key of the longest-quiet read or idle session
+    def slotted():
+        return [x for x in api("GET", "/state")["sessions"] if x["slot"]]
+
+    def quiet(x):
+        return x["phase"] in ("idle", "done_read", "error_seen") and not x["pending"]
+
+    n0 = len(slotted())
+    fill = [f"f{i}" for i in range(16 - n0)]
+    for sid in fill:
+        hook(ev("SessionStart", sid))
+        time.sleep(0.02)
+    hook(ev("Stop", fill[0], last_assistant_message="done"))            # unread
+    hook(ev("UserPromptSubmit", fill[1], prompt="go"))                  # running
+    before = {x["id"]: x for x in slotted()}
+    check("16 sessions hold the 16 keys", sorted(x["slot"] for x in before.values()) == list(range(1, 17)), before)
+    victim = min((x for x in before.values() if quiet(x)), key=lambda x: x["active"])
+    hook(ev("SessionStart", "g1"))
+    check("17th session takes the key of the longest-quiet idle one",
+          session("g1")["slot"] == victim["slot"] and session(victim["id"])["slot"] is None,
+          (session("g1")["slot"], victim["id"], victim["slot"]))
+    check("unread and running sessions keep their keys",
+          session(fill[0])["slot"] == before[fill[0]]["slot"] and session(fill[1])["slot"] == before[fill[1]]["slot"])
+    check("still 16 keys, each used once", sorted(x["slot"] for x in slotted()) == list(range(1, 17)))
+    hook(ev("UserPromptSubmit", victim["id"], prompt="again"))
+    check("the one that lost its key gets one when it does something", session(victim["id"])["slot"] is not None)
+    check("still 16 keys, each used once (2)", sorted(x["slot"] for x in slotted()) == list(range(1, 17)))
+    for x in slotted():
+        if quiet(x):
+            hook(ev("UserPromptSubmit", x["id"], prompt="busy"))
+    held = {x["id"]: x["slot"] for x in slotted()}
+    hook(ev("SessionStart", "g2"))
+    check("nothing to spare: the new session has no key, nobody lost one",
+          session("g2")["slot"] is None and {x["id"]: x["slot"] for x in slotted()} == held)
+    rc, out, dt = hook(ev("PermissionRequest", "g2", tool_name="Bash", tool_input={"command": "ls"}))
+    check("a session with no key is not held for the keypad", out == "" and dt < 2, f"dt={dt:.1f} out={out!r}")
+    hook(ev("SessionEnd", fill[1], reason="other"))
+    check("a key comes free: the session without one takes it", session("g2")["slot"] == held[fill[1]], session("g2"))
+    for x in api("GET", "/state")["sessions"]:
+        if x["id"] in fill or x["id"] in ("g1", "g2"):
+            hook(ev("SessionEnd", x["id"], reason="other"))
 
     # key map and per-key colours from the Abra app (12-27)
     km = api("GET", "/keymap")

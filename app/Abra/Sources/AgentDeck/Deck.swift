@@ -65,6 +65,7 @@ public struct DeckConfig {
 let ATTACH_S = 5.0
 let SLOTS = 16              // two pages of eight on the keypad (user, 12-28)
 let STALE_S = 6.0 * 3600
+let KEEP_S = 600.0          // a session used on the keypad this recently never gives up its key
 let SEED_N = SLOTS          // desktop sessions listed before they send a hook: all the keypad holds (two pages)
 let KEYPAD_ALIVE_S = 4.0
 let VSYS_LOW_MV = 4500      // the keypad reads about 5.0 V on VSYS from a Mac port (2026-11-29); below this, a wiring fault?
@@ -477,6 +478,41 @@ public final class Deck: @unchecked Sendable {
         return (1...SLOTS).first { !used.contains($0) }
     }
 
+    /// when a session last did something, or was last used on the keypad
+    func recency(_ s: Session) -> Double { max(s.active, s.usedOnKeypad) }
+
+    /// A key for s (lock held). With all SLOTS taken it takes the key of the session the keypad can best do without
+    /// (user, 12-30: 21 sessions, and two that were running had no key while day-old read ones kept theirs): one
+    /// that is read or idle, has nothing pending and was not used on the keypad in the last KEEP_S, the longest
+    /// quiet first. Waiting, unread and running sessions never lose their key. A read or idle s takes a key only
+    /// from one that has been quiet for longer. The session that loses its key stays known and gets one again the
+    /// same way when it next does something.
+    func claimSlot(_ s: Session) {
+        if s.slot != nil { return }
+        if let f = freeSlot() {
+            s.slot = f
+            return
+        }
+        let t = now()
+        let quiet: Set<String> = [Phase.doneRead, Phase.errorSeen, Phase.idle]
+        let spare = allSessions.filter {
+            $0.slot != nil && $0.pending == nil && quiet.contains($0.phase) && t - $0.usedOnKeypad > KEEP_S
+        }
+        guard let v = spare.min(by: { recency($0) < recency($1) }) else { return }
+        if quiet.contains(s.phase) && s.pending == nil && recency(s) <= recency(v) { return }
+        s.slot = v.slot
+        v.slot = nil
+        log("slot", s.slot ?? 0, "to", pre(s.id, 8), s.phase, "from", pre(v.id, 8), v.phase)
+    }
+
+    /// Keys for the sessions that have none, the ones that matter most first (lock held).
+    func fillSlots() {
+        let waiting = allSessions.filter { $0.slot == nil }.sorted { a, b in
+            Phase.less((a.phase, a.since, a.active, nil), (b.phase, b.since, b.active, nil))
+        }
+        for s in waiting { claimSlot(s) }
+    }
+
     /// Find or create the session for a hook event (lock held).
     func touch(_ ev: JSON) -> Session {
         let sid = ev["session_id"].truthy ? ev["session_id"].pyStr : "?"
@@ -495,9 +531,7 @@ public final class Deck: @unchecked Sendable {
         s.lastSeen = now()
         s.active = s.lastSeen
         s.seeded = false
-        if s.slot == nil {
-            s.slot = freeSlot()     // nil when all SLOTS are taken: shown on the console only
-        }
+        claimSlot(s)                // no key only when every other session is waiting, unread, running or in use
         if let c = ev["cwd"].str, !c.isEmpty { s.cwd = c }
         return s
     }
@@ -657,8 +691,8 @@ public final class Deck: @unchecked Sendable {
                 let tool = ev["tool_name"].s
                 let own = tool == "AskUserQuestion" || tool == "ExitPlanMode"
                 let codex = s.agent == "codex"
-                // a session with no slot (all SLOTS taken) is not on the keypad: never held for it (12-28 audit: it
-                // waited the full wait for nothing)
+                // a session with no slot (all SLOTS taken, none to spare) is not on the keypad: never held for it
+                // (12-28 audit: it waited the full wait for nothing)
                 let ok = controllerAttached() && (s.entrypoint == "claude-desktop" || codex) && !own && s.slot != nil
                 let pp = permPrompt(ev)
                 s.pending = Pending(rid: randomHex(4), tool: tool, kind: "perm", q: own ? .null : pp.q, acts: pp.acts,
@@ -741,6 +775,7 @@ public final class Deck: @unchecked Sendable {
                 release(s)
                 remove(s.id)
             }
+            fillSlots()
             var out: [(Session, JSON)] = []
             for s in allSessions {
                 let v = Phase.view[s.phase]!
