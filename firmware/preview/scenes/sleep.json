@@ -1,0 +1,15 @@
+{
+  "about": "Fifteen minutes untouched: the screen and the key lights go off. A key wakes it, and that press does nothing else.",
+  "steps": [
+    {"mac": {"t": "state", "s": [
+      {"n": 1, "st": "done", "name": "website", "u": 0, "rid": "", "w": 0, "tool": "", "sum": "", "msg": "Published.", "p": ""}
+    ]}},
+    {"wait": 1000},
+    {"shot": "awake"},
+    {"wait": 960000},
+    {"shot": "asleep"},
+    {"key": 0},
+    {"wait": 300},
+    {"shot": "woken"}
+  ]
+}

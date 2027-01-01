@@ -1,0 +1,24 @@
+{
+  "about": "The screen's own words in Chinese (Abra follows the Mac's language); session names and replies are shown as they come.",
+  "steps": [
+    {"mac": {"t": "cfg", "lang": "zh"}},
+    {"mac": {"t": "state", "s": [
+      {"n": 1, "st": "done", "name": "键盘固件", "u": 1, "rid": "", "w": 0, "tool": "", "sum": "", "msg": "改好了。**v2.1** 是单独的固件目标，麦克风测试在两块板子上都通过：\n\n- 每秒 48000 个采样\n- 没有丢包\n\n刷写前先退出 Abra，用 `sh firmware/build.sh v2.1 flash`。", "p": "把触摸板做成单独的固件"},
+      {"n": 2, "st": "work", "name": "光线追踪", "u": 0, "rid": "", "w": 0, "tool": "", "sum": "", "msg": "", "p": "试试降噪"},
+      {"n": 3, "st": "idle", "name": "笔记", "u": 0, "rid": "", "w": 0, "tool": "", "sum": "", "msg": "", "p": ""}
+    ]}},
+    {"wait": 500},
+    {"shot": "overview"},
+    {"key": 0},
+    {"wait": 300},
+    {"shot": "reply"},
+    {"key": 0},
+    {"mac": {"t": "state", "s": [
+      {"n": 2, "st": "perm", "name": "光线追踪", "u": 0, "rid": "r1", "w": 1, "tool": "Bash", "sum": "npm run build", "msg": "", "p": "试试降噪", "q": {"k": "perm", "qs": [{"h": "Bash", "q": "", "m": 0, "o": [["允许", ""], ["拒绝", ""]]}]}},
+      {"n": 1, "st": "done", "name": "键盘固件", "u": 0, "rid": "", "w": 0, "tool": "", "sum": "", "msg": "改好了。", "p": ""},
+      {"n": 3, "st": "idle", "name": "笔记", "u": 0, "rid": "", "w": 0, "tool": "", "sum": "", "msg": "", "p": ""}
+    ]}},
+    {"wait": 1500},
+    {"shot": "request"}
+  ]
+}

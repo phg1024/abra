@@ -13,10 +13,10 @@ what a font does not have. The keypad draws into an 8-bit canvas, so text is 1-b
   For the v2 board (16 MB flash, a 16-bit canvas): --bpp 4 writes 4-bit coverage (smooth edges, blended into
   whatever is under the text), --weight W picks a variable font's weight, --ascii-only ' '..'~' alone. In use (12-26):
            NotoSansSC[wght].ttf --one N20 20 --ascii --weight 400 --bpp 4     body
-           NotoSansSC[wght].ttf --one N20B 20 --ascii --weight 700 --bpp 4    bold body, names, labels
+           NotoSansSC[wght].ttf --one N20B 20 --ascii --weight 700 --bpp 4    bold body text, headings, title bars
            NotoSansSC[wght].ttf --one N28B 28 --ascii --weight 700 --bpp 4    titles
-           NotoSansSC[wght].ttf --one N15 15 --ascii --weight 500 --bpp 4     tab strip
-           NotoSansSC[wght].ttf --one N17B 17 --ascii --weight 700 --bpp 4    key map labels
+           NotoSansSC[wght].ttf --one N15 15 --ascii --weight 500 --bpp 4     card text, footers
+           NotoSansSC[wght].ttf --one N17B 17 --ascii --weight 700 --bpp 4    card names, choices, key labels
            JetBrainsMono-Regular.ttf --one JM18 18 --ascii-only --bpp 4        commands and code (Latin; Chinese in N20)
 The font files are not in the repo: google/fonts ofl/notosanssc (17.8 MB); github.com/TakWolf/fusion-pixel-font
 releases (v2026.11.10, 12px proportional, the .otf.woff2 converted to .otf with fontTools); sourceforge wqy

@@ -1,0 +1,11 @@
+{
+  "about": "No Mac (Abra is not running): the keypad is a plain USB keyboard and the screen shows what each key types. The log has the key codes.",
+  "steps": [
+    {"mac": false},
+    {"wait": 4000},
+    {"shot": "keyboard-mode"},
+    {"key": 14},
+    {"key": 4},
+    {"knob": 2}
+  ]
+}

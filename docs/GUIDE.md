@@ -121,7 +121,8 @@ Click the Abra icon in the menu bar to see every session's state. Its six dots a
 the same colours as the keys. Choose "Open Abra…" for settings:
 
 - **Keys**: set any key's action (a session, Approve, Deny, Next session, Talk, Return, Space, Esc, Delete, or a
-  shortcut such as ⌘Z) and its colour. Changes apply right away, with no reflashing.
+  shortcut such as ⌘Z) and its colour. Changes apply right away, with no reflashing. Every action, and how to
+  change keys from a script: [KEYMAP.md](KEYMAP.md).
 - **Colours**: key light brightness and colours.
 - **Status**: whether the keypad is connected, the language (English or Chinese), and opening at login. The keypad's
   screen uses the same language; session names and the agents' own text stay as they are.

@@ -1,25 +1,29 @@
-// agentkeypad: Nano ESP32 firmware for the agent keypad.
+// agentkeypad: the firmware of the Abra keypad (the v2 board, an RP2350A; the same file still builds for the v1
+// Pico and the first Nano ESP32 breadboard).
 //
-// The keypad only shows and reports; every decision is made by the agentdeck daemon on the Mac. Over USB serial
-// (one JSON object per line):
-//   keypad -> Mac  {"t":"hello","app":"agentkeypad","fw":..}   each second until the Mac answers, and again
-//                                                             whenever the Mac has been quiet for 3 s
-//                  {"t":"hb"}                                  each second
-//                  {"t":"act","a":"approve","slot":2,"rid":..}  a key whose action is not local
-//   Mac -> keypad  {"t":"keymap","keys":[12 actions],"press":..}  {"t":"state","s":[..]}  {"t":"hb"}
-//                  {"t":"ack","a":..,"ok":..,"error":..}
+// The keypad only shows and reports; every decision is made by the agentdeck service in the Abra app on the Mac.
+// Over USB serial, one JSON object per line; docs/PROTOCOL.md has every message and field. In short:
+//   keypad -> Mac  hello   each second until the Mac answers, and again whenever the Mac has been quiet for 3 s
+//                  hb      each second (uptime, heap, supply, mic level)
+//                  key     every key edge          op   what the keypad did by itself (a knob turn, sleep, ...)
+//                  act     a key or knob action for the Mac: {"t":"act","a":"answer","slot":2,"rid":..,"pick":..}
+//   Mac -> keypad  keymap  what each of the NKEYS keys does, and the knob's press / hold (docs/KEYMAP.md)
+//                  state   the sessions to show       cfg  colours, levels, language, idle time
+//                  ack     how an act went            hb   each second when nothing else was sent
+//                  demo, fill   for the Abra app's colour page and for fit checks
+// To see the screen without a keypad: firmware/preview/ runs this file on a computer.
 // Selection lives here; approve/deny carry the request id that is on screen, and only after it has been there
 // SHOW_MS, so a request that just replaced another one is never answered by a press meant for the old one.
 //
 // Boards:
 //   v2 main board (RP2350A, pcb/v2; build.sh v2 sets BOARD_V2): 15 keys in a 4 x 5 diode matrix (anode on the switch,
 //     cathode on the row: a row driven low, the columns read with pull-ups), rows GP12-GP15, columns GP16 GP17 GP18
-//     GP27 GP28; knob GP0 GP1 GP2; LED data GP11 (through a 74AHCT1G125 to 5 V); screen on the J2 wires (display.h,
-//     no touch); mic switch GP3, status light GP6, light sensor GP26 (ADC0), VBUS sense GP29 (10k / 5.1k).
+//     GP27 GP28; knob GP0 GP1 GP2; LED data GP11 (through a 74AHCT1G125 to 5 V); screen on the J2 wires (display.h;
+//     the v2.1 build, V2_TOUCH, also reads its touch panel); mic switch GP3, status light GP6, light sensor GP26 (ADC0), VBUS sense GP29 (10k / 5.1k).
 //   Raspberry Pi Pico (RP2040): every key on its own pin to GND (no diodes): 10 keys GP0-GP9, encoder GP12 GP13
-//     GP14, LED data GP16, screen GP17-GP22, touch I2C GP26/GP27 + reset GP28 (docs/structure-review.html, 07).
+//     GP14, LED data GP16, screen GP17-GP22, touch I2C GP26/GP27 + reset GP28.
 //   Arduino Nano ESP32: 3x4 matrix, rows D2 D3 D4, columns D5 D6 A0 A1 (diodes column -> row, cathode at the row),
-//     encoder A3 A4 A5, LED data D12 (docs/breadboard-phase1.svg).
+//     encoder A3 A4 A5, LED data D12.
 
 #include <Arduino.h>
 // a keymap "key:<combo>" entry, parsed (here at the top: the Arduino build puts function prototypes above the code)
@@ -55,6 +59,9 @@ static const char *HW = "v2";
 static const char *HW = "pico";
 #else
 static const char *HW = "nano";
+#endif
+#if !defined(BOARD_V2)
+#define micOn() true      // v1 and the breadboard have no microphone of their own and no mic switch
 #endif
 
 // Watchdog (RP2040): if loop() stops for WDT_MS the chip reboots by itself. Before each step loop() writes a
@@ -531,19 +538,23 @@ void setToast(const String &s) {
 Slot *slotAt(int k) { return k >= 1 && k <= nslots ? &slots[k - 1] : nullptr; }   // k-th in priority order
 // pages (user, 12-28): more than eight sessions are shown eight at a time; session key k is the k-th card of the page
 // shown. The knob turned past the last card turns the page; 15 s untouched on a later page goes back to the first.
+// The grid (v2's overview, drawOverview): OV_COLS x OV_ROWS cards a page. PAGE is also how many session keys count
+// (slot1 .. slotPAGE in the key map): with a smaller page the later keys do nothing, and a page of more than eight
+// has cards that only the knob (or a touch) reaches. firmware/README.md, "The screen", and firmware/preview/ to look.
+static const int OV_COLS = 4, OV_ROWS = 2, PAGE = OV_COLS * OV_ROWS;
 int page = 0;
-int npages() { return nslots > 8 ? (nslots + 7) / 8 : 1; }
-Slot *keySlot(int k) { return k >= 1 && k <= 8 ? slotAt(page * 8 + k) : nullptr; }
+int npages() { return nslots > PAGE ? (nslots + PAGE - 1) / PAGE : 1; }
+Slot *keySlot(int k) { return k >= 1 && k <= PAGE ? slotAt(page * PAGE + k) : nullptr; }
 
 int posOf(int n) {                     // 1-based position of slot n in the list, 0 if absent
   for (int i = 0; i < nslots; i++)
     if (slots[i].n == n) return i + 1;
   return 0;
 }
-int keyNum(int n) {                    // the session key (1-8) that shows slot n on its page, 0 if absent
+int keyNum(int n) {                    // the session key (1-PAGE) that shows slot n on its page, 0 if absent
   int p = posOf(n);
 #if defined(BOARD_V2)
-  return p ? (p - 1) % 8 + 1 : 0;
+  return p ? (p - 1) % PAGE + 1 : 0;
 #else
   return p;
 #endif
@@ -570,7 +581,7 @@ void fixSelection(const String &newWaitingRidSlotHint) {
     sel = newWaitingRidSlotHint.toInt();
     s = slotByN(sel);
 #if defined(BOARD_V2)
-    if (s) page = (posOf(sel) - 1) / 8;   // the page with the new request (the first, unless 9+ are waiting)
+    if (s) page = (posOf(sel) - 1) / PAGE;   // the page with the new request (the first, unless 9+ are waiting)
 #endif
   }
   if (!s) {
@@ -668,8 +679,8 @@ void onState(JsonArray arr) {
   dirty = true;
 }
 
-// {"t":"cfg","led":{"perm":[r,g,b],...,"lv":[sel,slot,key],"trim":[[r,g,b],...]},"scr":{"perm":[r,g,b],...}}:
-// what it names changes, the rest stays
+// {"t":"cfg","led":{"perm":[r,g,b],...,"lv":[sel,slot,key],"trim":[[r,g,b],...],"keys":[[r,g,b]|null,...]},
+//  "scr":{"perm":[r,g,b],...},"idle":minutes,"lang":"zh"|"en"}: what it names changes, the rest stays
 void applyCfg(JsonObject d) {
   auto rgb = [](JsonVariant v, CRGB &c) {
     if (v.is<JsonArray>()) c = CRGB(v[0] | 0, v[1] | 0, v[2] | 0);
@@ -776,7 +787,7 @@ void readSerial() {
     if (c == '\n') {
       if (buf.length()) onLine(buf);
       buf = "";
-    } else if (buf.length() < 24576) {    // the daemon keeps a state line well under this (TEXT_BUDGET)
+    } else if (buf.length() < 24576) {    // the Mac keeps a state line under 20 KB (LINE_MAX in Deck.swift)
       buf += c;
     }
   }
@@ -810,13 +821,14 @@ void moveSel(int dir) {
     if (slots[i].n == sel) idx = i;
 #if defined(BOARD_V2)
   // the overview: a selection that moved off the page shown (the order changed) starts again from this page's edge
-  if (!zoomed && (idx < 0 || idx / 8 != page)) idx = dir > 0 ? page * 8 - 1 : (page * 8 + 8 < nslots ? page * 8 + 8 : nslots);
+  if (!zoomed && (idx < 0 || idx / PAGE != page))
+    idx = dir > 0 ? page * PAGE - 1 : (page * PAGE + PAGE < nslots ? page * PAGE + PAGE : nslots);
 #endif
   if (idx < 0) idx = 0;
   idx = ((idx + dir) % nslots + nslots) % nslots;
   sel = slots[idx].n;
 #if defined(BOARD_V2)
-  page = idx / 8;
+  page = idx / PAGE;
   if (zoomed) zoomKey = keyNum(sel);   // full screen moved to another session: its key is the back key now
 #endif
   noteShown();
@@ -978,7 +990,7 @@ void doAction(const String &a) {
     if (npages() < 2) return setToast(TR("只有一页", "Only one page"));
     page = (page + 1) % npages();
     zoomed = false;
-    sel = slotAt(page * 8 + 1) ? slotAt(page * 8 + 1)->n : sel;
+    sel = slotAt(page * PAGE + 1) ? slotAt(page * PAGE + 1)->n : sel;
     noteShown();
     userPicked();
     dirty = true;
@@ -1129,7 +1141,7 @@ bool wakeUp() {
   return true;
 }
 
-void reportKey(int i, bool down) {  // every edge goes to the Mac too: shows wiring faults (the daemon ignores it)
+void reportKey(int i, bool down) {  // every edge goes to the Mac too: shows wiring faults (the Mac logs each press)
   JsonDocument d;
   d["t"] = "key";
   d["i"] = i;
@@ -2311,10 +2323,12 @@ void drawKeyMap(G &g) {
 }
 
 #if defined(BOARD_V2)
-// v2's screen (user, 2026-12-26, no touch): the overview, two rows of four sessions over keys 1-4 / 5-8; a session
-// key shows that session full screen (the knob scrolls it; the same key again: back); a session waiting for the
-// keypad's answer shows its choices over keys 1-4 (drawPrompt). docs/ui-v2/ has the mock-ups.
-static const int OV_W = 117, OV_H = 143;
+// v2's screen (user, 2026-12-26): the overview, two rows of four sessions over keys 1-4 / 5-8; a session key shows
+// that session full screen (the knob scrolls it; the same key again: back); a session waiting for the keypad's
+// answer shows its choices over keys 1-4 (drawPrompt). On v2.1 a tap does what the key under it would
+// (checkTouchV2). firmware/preview/ draws all of it on a computer; firmware/README.md, "The screen", is the map.
+// a card: the 480 px across and the 292 px above the footer, shared out with OV_GAP between (4 x 2: 117 x 143)
+static const int OV_GAP = 2, OV_W = (480 - OV_GAP) / OV_COLS - OV_GAP, OV_H = (292 - OV_GAP) / OV_ROWS - OV_GAP;
 
 // a flat title bar: a card-coloured strip with a 3 px line in the state colour under it; number + name on the left,
 // the state in a pill filled with its colour on the right
@@ -2340,9 +2354,9 @@ void drawOverview(G &g) {
   // light language (12-27): dark cards, r 10, edged in their state colour (2 px when it wants you: waiting, error,
   // unread); the selected one filled with its state colour; the state in a pill; a gold star on a session waiting
   // for an answer, a dot on an unread one
-  for (int i = 0; i < 8; i++) {
-    int x = 2 + (i % 4) * (OV_W + 2), y = 2 + (i / 4) * (OV_H + 2);
-    int si = page * 8 + i;             // this card's session: key i + 1 on the page shown
+  for (int i = 0; i < PAGE; i++) {
+    int x = OV_GAP + (i % OV_COLS) * (OV_W + OV_GAP), y = OV_GAP + (i / OV_COLS) * (OV_H + OV_GAP);
+    int si = page * PAGE + i;          // this card's session: key i + 1 on the page shown
     if (si < nslots) addHit(x, y, OV_W, OV_H, HIT_SLOT, i + 1);
     if (si >= nslots) {                // no session on this key: its number, dim
       g.fillRoundRect(x, y, OV_W, OV_H, 10, rgbHex(S_BG));
@@ -2387,7 +2401,7 @@ void drawOverview(G &g) {
   if (npages() > 1) {                  // pages: which one, and what wants you on the others
     int other = 0;
     for (int i = 0; i < nslots; i++)
-      if (i / 8 != page && (slots[i].st == "perm" || slots[i].st == "err")) other++;
+      if (i / PAGE != page && (slots[i].st == "perm" || slots[i].st == "err")) other++;
     String f = uiEn ? String("Page ") + (page + 1) + "/" + npages() + " · turn past the last card for the next"
                     : String("第 ") + (page + 1) + "/" + npages() + " 页 · 旋钮转过最后一张翻页";
     if (other) f += uiEn ? String(" · ") + other + " waiting on another page" : String(" · 另一页有 ") + other + " 个要你看";
@@ -2802,7 +2816,7 @@ void checkTouchV2() {
 
 // ---------- main ----------
 
-#if defined(BOARD_V2)
+#if defined(BOARD_V2) && !defined(HOST_PREVIEW)   // firmware/preview runs this file on a computer, without the mic
 // ---------- the microphone, as a USB microphone on the Mac (usbmic.c has the USB audio side) ----------
 // The PDM bits go by PIO + one endless DMA channel into a 4 KB ring (10.7 ms at 3.072 MHz); the USB task pulls what
 // is new each 1 ms frame and runs the CIC/IIR filter (OpenPDMFilter, from the core's PDM library) to 48 kHz PCM. The PDM
@@ -3054,7 +3068,7 @@ void loop() {
     orderHeld = false;
     applyOrder(wantOrder, nWant);
     Slot *cur = slotByN(sel);
-    if (cur) page = (posOf(sel) - 1) / 8;   // stay on the page of the session you just left
+    if (cur) page = (posOf(sel) - 1) / PAGE;   // stay on the page of the session you just left
     if (page >= npages()) page = npages() - 1;
     noteShown();
     dirty = true;
@@ -3159,7 +3173,7 @@ void loop() {
   // a later page, 15 s untouched on the overview: back to the first (the most urgent sessions)
   if (page > 0 && !zoomed && !optActive() && (int32_t)(millis() - lastUse) > 15000) {
     page = 0;
-    if (posOf(sel) > 8 || !slotByN(sel)) sel = nslots ? slots[0].n : 0;
+    if (posOf(sel) > PAGE || !slotByN(sel)) sel = nslots ? slots[0].n : 0;
     dirty = true;
   }
 #endif

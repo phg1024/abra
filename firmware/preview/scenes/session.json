@@ -1,0 +1,22 @@
+{
+  "about": "Inside one session: its key opens it, the knob scrolls the reply, the same key or the knob's press goes back.",
+  "steps": [
+    {"mac": {"t": "cfg", "lang": "en"}},
+    {"mac": {"t": "state", "s": [
+      {"n": 1, "st": "done", "name": "keypad firmware", "u": 1, "rid": "", "w": 0, "tool": "", "sum": "",
+       "msg": "## What changed\n\nThe rewired board is now its **own build target**:\n\n- `sh firmware/build.sh v2.1 flash` for the board with touch\n- `sh firmware/build.sh v2 flash` for the board without\n\nThe keypad says which one it is in its hello (`hw`), and Abra shows it in the log.\n\n1. Quit Abra\n2. Flash\n3. Open Abra again\n\nThe microphone test passes on both boards: 48000 samples a second, no gaps. A longer paragraph follows so that the page has something to scroll: the text of a reply is laid out in the body font, wrapped to the width of the screen, and the knob moves it a few lines at a time.",
+       "p": "make the touch board its own firmware target"},
+      {"n": 2, "st": "work", "name": "website", "u": 0, "rid": "", "w": 0, "tool": "", "sum": "", "msg": "", "p": "publish the new post"}
+    ]}},
+    {"wait": 300},
+    {"shot": "overview"},
+    {"key": 0},
+    {"wait": 300},
+    {"shot": "opened"},
+    {"knob": 3},
+    {"shot": "scrolled"},
+    {"key": 0},
+    {"wait": 300},
+    {"shot": "back"}
+  ]
+}

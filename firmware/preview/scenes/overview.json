@@ -1,0 +1,35 @@
+{
+  "about": "The overview: one card per session, four by two, the most urgent first. Then the knob moves the selection, and ten sessions make a second page.",
+  "steps": [
+    {"mac": {"t": "cfg", "lang": "en"}},
+    {"shot": "empty"},
+    {"mac": {"t": "state", "s": [
+      {"n": 1, "st": "perm", "name": "website", "u": 0, "rid": "r1", "w": 1, "tool": "Bash", "sum": "npm run build", "msg": "", "p": "publish the new post"},
+      {"n": 2, "st": "err", "name": "home lab", "u": 1, "rid": "", "w": 0, "tool": "", "sum": "", "msg": "API error: the request timed out", "p": "check the backup job"},
+      {"n": 3, "st": "done", "name": "keypad firmware", "u": 1, "rid": "", "w": 0, "tool": "", "sum": "", "msg": "Done. The v2.1 target builds and the mic test passes.", "p": "add a v2.1 build target"},
+      {"n": 4, "st": "done", "name": "printer", "u": 0, "rid": "", "w": 0, "tool": "", "sum": "", "msg": "Plate 2 is finished.", "p": "print plate 2"},
+      {"n": 5, "st": "work", "name": "ray tracer", "u": 0, "rid": "", "w": 0, "tool": "", "sum": "", "msg": "", "p": "try the denoiser on the Neural Engine"},
+      {"n": 6, "st": "idle", "name": "notes", "u": 0, "rid": "", "w": 0, "tool": "", "sum": "", "msg": "", "p": ""}
+    ]}},
+    {"wait": 400},
+    {"shot": "six-sessions"},
+    {"knob": 2},
+    {"shot": "knob-two-steps"},
+    {"mac": {"t": "state", "s": [
+      {"n": 1, "st": "perm", "name": "website", "u": 0, "rid": "r1", "w": 1, "tool": "Bash", "sum": "npm run build", "msg": "", "p": "publish the new post"},
+      {"n": 2, "st": "err", "name": "home lab", "u": 1, "rid": "", "w": 0, "tool": "", "sum": "", "msg": "API error: the request timed out", "p": "check the backup job"},
+      {"n": 3, "st": "done", "name": "keypad firmware", "u": 1, "rid": "", "w": 0, "tool": "", "sum": "", "msg": "Done.", "p": ""},
+      {"n": 4, "st": "done", "name": "printer", "u": 0, "rid": "", "w": 0, "tool": "", "sum": "", "msg": "Plate 2 is finished.", "p": ""},
+      {"n": 5, "st": "work", "name": "ray tracer", "u": 0, "rid": "", "w": 0, "tool": "", "sum": "", "msg": "", "p": ""},
+      {"n": 6, "st": "work", "name": "book chapter 3", "u": 0, "rid": "", "w": 0, "tool": "", "sum": "", "msg": "", "p": ""},
+      {"n": 7, "st": "work", "name": "enclosure", "u": 0, "rid": "", "w": 0, "tool": "", "sum": "", "msg": "", "p": ""},
+      {"n": 8, "st": "idle", "name": "notes", "u": 0, "rid": "", "w": 0, "tool": "", "sum": "", "msg": "", "p": ""},
+      {"n": 9, "st": "idle", "name": "taxes", "u": 0, "rid": "", "w": 0, "tool": "", "sum": "", "msg": "", "p": ""},
+      {"n": 10, "st": "idle", "name": "travel plan", "u": 0, "rid": "", "w": 0, "tool": "", "sum": "", "msg": "", "p": ""}
+    ]}},
+    {"wait": 400},
+    {"shot": "ten-sessions-page-1"},
+    {"press": 700},
+    {"shot": "ten-sessions-page-2"}
+  ]
+}

@@ -1,0 +1,21 @@
+{
+  "about": "The board with touch (run with --hw v2.1): a tap on a card opens that session, a drag scrolls the reply, a tap goes back.",
+  "steps": [
+    {"mac": {"t": "cfg", "lang": "en"}},
+    {"mac": {"t": "state", "s": [
+      {"n": 1, "st": "work", "name": "website", "u": 0, "rid": "", "w": 0, "tool": "", "sum": "", "msg": "", "p": "publish the new post"},
+      {"n": 2, "st": "done", "name": "keypad firmware", "u": 1, "rid": "", "w": 0, "tool": "", "sum": "", "msg": "The touch panel is read over two wires, thirty times a second.\n\nA tap on a card opens it. A finger that moves up or down drags the text, which follows it. A tap on the open page goes back to the overview.\n\nThe lines below are only here to make the page long enough to scroll.\n\n1. one\n2. two\n3. three\n4. four\n5. five\n6. six\n7. seven\n8. eight", "p": "read the touch panel"}
+    ]}},
+    {"wait": 300},
+    {"shot": "overview"},
+    {"tap": [180, 80]},
+    {"wait": 300},
+    {"shot": "tapped-card-2"},
+    {"drag": [240, 260, 240, 110]},
+    {"wait": 200},
+    {"shot": "dragged-up"},
+    {"tap": [240, 160]},
+    {"wait": 300},
+    {"shot": "tapped-back"}
+  ]
+}

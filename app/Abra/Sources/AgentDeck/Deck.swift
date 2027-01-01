@@ -14,8 +14,9 @@ import Foundation
    POST /key       {"action": "approve"|"deny", "session": id, "rid": request id}, {"action": "answer", ..., "pick":
                    [[i, ...], ...]}, {"action": "pass", ...}  or  {"action": "seen", "session": id}
    GET  /keymap    what each key does (keys in matrix order, press / hold for the knob), the key count, the actions
-   POST /keymap    {"keys": [...]} (an action from KEY_ACTIONS or "key:<combo>" per key) or {"reset": true}: saved in
-                   keymap.json and sent to the keypad at once (the Abra app)
+   POST /keymap    {"keys": [...]} (an action from KEY_ACTIONS or "key:<combo>" per key, as many as the keypad has
+                   keys); with "reset": true as well, back to the defaults. Saved in keymap.json and sent to the
+                   keypad at once (the Abra app). docs/KEYMAP.md
    GET  /look      the keypad's colours and brightness (~/.config/agentdeck/look.json over DEFAULT_LOOK)
    POST /look      change some of them ({"led": {...}, "scr": {...}, "idle": min, "lang": "zh"|"en"|"system"}, see
                    DEFAULT_LOOK) or {"reset": true}; saved and sent to the keypad at once
@@ -24,7 +25,8 @@ import Foundation
 
  USB keypad (firmware/agentkeypad): the daemon watches $AGENTDECK_SERIAL (default /dev/cu.usbmodem*), never writes
  to a port until it has heard {"t":"hello","app":"agentkeypad"} there, then sends one JSON line per change
- ({"t":"state",...}, or {"t":"hb"} each second) and takes {"t":"act","a":...,"slot":n,"rid":...} back. While the keypad
+ ({"t":"state",...}, or {"t":"hb"} each second) and takes {"t":"act","a":...,"slot":n,"rid":...,"pick":...} back
+ (docs/PROTOCOL.md has every message). While the keypad
  talks (a line at least every KEYPAD_ALIVE_S) it counts as an attached controller. Key meanings come from
  ~/.config/agentdeck/keymap.json (default DEFAULT_KEYMAP below) and are sent to the keypad on connect, with the look.
 
@@ -74,10 +76,11 @@ let TEXT_BUDGET = 4800      // characters of message / request text in one state
 let MIN_SHOWN_S = 0.5       // a keypad approve/deny needs the request to have been on screen this long
 let NKEYS = 10
 
-// Matrix key i = row * 4 + column. Local actions run on the keypad: next, prev, nextperm, slot1..slot8, and the
-// USB-keyboard keys talk (holds right Control: Cadabra dictation) and enter (Return); the rest come back here:
-// approve, deny, seen, interrupt; "none" does nothing.
-// keys in the enclosure's reading order: sessions 1 2 3 / 4 5 6 / 说话 (2u), 批准, 拒绝, 回车 (was 自定义)
+// The key map (docs/KEYMAP.md): one action per key, in the board's matrix order. Most actions run on the keypad:
+// slot1..slot8, next, and the USB-keyboard keys talk (holds right Control: dictation), enter, esc, backspace and
+// key:<combo>. What comes back here as an act: answer and pass (a request's choices, from the number keys, approve,
+// deny, enter, esc), seen, and focus. "none" does nothing.
+// The v1 keypad's 10 keys, in the enclosure's reading order: sessions 1 2 3 / 4 5 6 / 说话 (2u), 批准, 拒绝, 回车
 let DEFAULT_KEYMAP: JSON = ["keys": ["slot1", "slot2", "slot3", "slot4", "slot5", "slot6", "talk", "approve", "deny", "enter"],
                             "press": "nextperm", "hold": "nextpage"]   // knob: short press (v2: open / back), long press = next page (user, 12-28)
 // The v2 board (hello "keys": 15), in matrix order: 1 2 3 4 Esc / 5 6 7 8 删除(Backspace) / 批准 拒绝 空格 / 说话 (2u) 回车

@@ -101,19 +101,23 @@ so the board sits flat. `cad/v2-astra/b-relay/wiring-map.png` shows the routes a
 ## 5. Firmware
 
 See [firmware/README.md](../firmware/README.md): install arduino-cli and the RP2350 core, then
-`sh firmware/build.sh v2 flash`. The keypad firmware drives the 3.5" ST7796S (`display.h`); the 2.4" ST7789 needs
-a panel change there first.
+`sh firmware/build.sh v2 all`, which writes the program and then the fonts (a new board has neither; `v2 flash`
+alone writes only the program, and the screen then says "No fonts in flash"). A board with the touch rewiring is a
+v2.1: `sh firmware/build.sh v2.1 all`. The keypad firmware drives the 3.5" ST7796S (`display.h`); the 2.4" ST7789
+needs a panel change there first.
 
 ## 6. The Mac side
 
 ```
-sh install/install.sh                  # the agentdeck daemon (a launchd user agent) and the hook script
+sh install/install.sh                  # builds the Abra app into ~/Applications and opens it
 python3 install/install_hooks.py       # Claude Code hooks in ~/.claude/settings.json (--remove to undo)
 python3 install/install_hooks.py --codex   # Codex hooks in ~/.codex/hooks.json (Codex asks you to trust them)
-sh app/build.sh                        # the Abra app, into ~/Applications
 ```
 
-The daemon listens on 127.0.0.1 only, with a token in `~/.config/agentdeck/token`. Plug the keypad in: it appears
-as a USB keyboard, a serial port and a microphone ("Abra Mic"). Open Abra to change what each key does and the
-colours. Tests: `python3 tests/test_flow.py` (daemon and hooks, no hardware), `tests/test_keypad.py` and
-`tests/test_usbmic.py` (with the keypad attached).
+[SETUP.md](SETUP.md) has these steps in full, with a check after each (`python3 install/doctor.py`).
+
+The Abra app is the service the keypad and the agents' hooks talk to; there is no separate background program. It
+listens on 127.0.0.1 only, with a token in `~/.config/agentdeck/token`. Plug the keypad in: it appears as a USB
+keyboard, a serial port and a microphone ("Abra Mic"). Open Abra to change what each key does and the colours.
+Tests without hardware: `python3 tests/test_flow.py`, `tests/test_keypad.py` (a simulated keypad),
+`tests/test_memory.py`, `swift test --package-path app/Abra`. With the keypad attached: `tests/test_usbmic.py`.

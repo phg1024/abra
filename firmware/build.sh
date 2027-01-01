@@ -1,14 +1,14 @@
 #!/bin/sh
 # Build (and optionally flash) the keypad firmware. Setup once: see firmware/README.md.
 #   sh firmware/build.sh pico                       compile for the Raspberry Pi Pico
-#   sh firmware/build.sh v2 [flash]                  the v2 main board (RP2350A): the program only (~1 MB, seconds)
+#   sh firmware/build.sh v2 [flash]                  the v2 main board (RP2350A): the program only (~0.5 MB, seconds)
 #   sh firmware/build.sh v2 fonts                    v2: the fonts, into their own part of the flash (~8 MB, about
 #                                                    2 minutes); once, and again only when the fonts change
 #   sh firmware/build.sh v2 all                      v2: the program, then the fonts (a new board)
-#   sh firmware/build.sh v2.1 [flash | all]          v2.1: a v2 board with the screen's touch rewired onto J2.8 / J2.10
+#   sh firmware/build.sh v2.1 [flash | fonts | all]  v2.1: a v2 board with the screen's touch rewired onto J2.8 / J2.10
 #                                                    (docs/v2-touch-rewire.png). Its own firmware, in build-v2.1:
 #                                                    never on a board without that rewiring (its screen stays
-#                                                    dark), and never the v2 firmware on a rewired one.
+#                                                    dark); the v2 firmware on a rewired one has no touch.
 #                                                    The fonts are the same: v2.1 fonts = v2 fonts
 #   sh firmware/build.sh pico flash                 compile and flash: copies the .uf2 to the RPI-RP2 drive if the
 #                                                   Pico is in BOOTSEL mode, else resets it over its USB port

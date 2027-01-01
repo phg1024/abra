@@ -1,7 +1,7 @@
 Abra is licensed in three parts. SPDX identifiers in brackets.
 
 Software [MIT] — LICENSES/MIT.txt
-  firmware/ (except the font data below), daemon/, install/, tests/, app/, and the Python
+  firmware/ (except the font data below), install/, tests/, app/, and the Python
   generator scripts in pcb/ and cad/ and docs/.
 
 Hardware [CERN-OHL-P-2.0] — LICENSES/CERN-OHL-P-2.0.txt

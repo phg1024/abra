@@ -1,0 +1,31 @@
+{
+  "about": "A session that waits for you. A permission request opens by itself: keys 1-4 pick a choice, Return sends it (the log shows the answer that goes to the Mac). Then a question with four options.",
+  "steps": [
+    {"mac": {"t": "cfg", "lang": "en"}},
+    {"mac": {"t": "state", "s": [
+      {"n": 2, "st": "work", "name": "ray tracer", "u": 0, "rid": "", "w": 0, "tool": "", "sum": "", "msg": "", "p": "try the denoiser"}
+    ]}},
+    {"wait": 500},
+    {"mac": {"t": "state", "s": [
+      {"n": 1, "st": "perm", "name": "website", "u": 0, "rid": "r1", "w": 1, "tool": "Bash", "sum": "git push origin master", "msg": "", "p": "publish the new post", "q": {"k": "perm", "qs": [{"h": "Bash", "q": "", "m": 0, "o": [["Allow", ""], ["Always allow", "git push"], ["Deny", ""]]}]}},
+      {"n": 2, "st": "work", "name": "ray tracer", "u": 0, "rid": "", "w": 0, "tool": "", "sum": "", "msg": "", "p": "try the denoiser"}
+    ]}},
+    {"wait": 1500},
+    {"shot": "permission"},
+    {"key": 0},
+    {"wait": 200},
+    {"shot": "permission-allow-picked"},
+    {"key": 14},
+    {"wait": 200},
+    {"mac": {"t": "ack", "a": "answer", "ok": true}},
+    {"mac": {"t": "state", "s": [
+      {"n": 2, "st": "perm", "name": "ray tracer", "u": 0, "rid": "r2", "w": 1, "tool": "AskUserQuestion", "sum": "Which denoiser should I try first?", "msg": "", "p": "", "q": {"k": "ask", "qs": [{"h": "Denoiser", "q": "Which denoiser should I try first?", "m": 0, "o": [["OIDN", "Intel's, on the CPU"], ["WebNN", "on the Neural Engine"], ["Bilateral", "no model at all"], ["None", "only more samples"]]}]}},
+      {"n": 1, "st": "work", "name": "website", "u": 0, "rid": "", "w": 0, "tool": "", "sum": "", "msg": "", "p": "publish the new post"}
+    ]}},
+    {"wait": 5000},
+    {"shot": "question"},
+    {"key": 1},
+    {"wait": 200},
+    {"shot": "question-second-picked"}
+  ]
+}

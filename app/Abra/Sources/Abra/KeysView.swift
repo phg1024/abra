@@ -9,7 +9,7 @@ struct KeySpot: Identifiable {
     let u: Double
 }
 
-/// The 15-key v2 layout (matrix order 1 2 3 4 Esc / 5 6 7 8 删除 / 批准 拒绝 下一个 / 说话 (2u) 回车), knob lower right.
+/// The 15-key v2 layout (matrix order 1 2 3 4 Esc / 5 6 7 8 删除 / 批准 拒绝 空格 / 说话 (2u) 回车), knob lower right.
 let v2Layout: [KeySpot] = [
     KeySpot(id: 0, row: 0, col: 0, u: 1), KeySpot(id: 1, row: 0, col: 1, u: 1), KeySpot(id: 2, row: 0, col: 2, u: 1),
     KeySpot(id: 3, row: 0, col: 3, u: 1), KeySpot(id: 4, row: 0, col: 4, u: 1),

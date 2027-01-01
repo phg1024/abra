@@ -138,16 +138,21 @@ def main():
     boot_drive = Path("/Volumes/RP2350").exists()
     fix = ("The keypad has no firmware yet (RP2350 drive is mounted): flash it, see SETUP step 4."
            if boot_drive else "Plug the keypad in with a USB-C data cable. If the screen stays dark, flash it (SETUP step 4).")
-    check("keypad", connected if st else None, "keypad connected to Abra", fix)
+    # which board it is, from its hello (firmware 0.73+): v2, or v2.1 = v2 with the screen's touch rewired. Each has
+    # its own firmware target, and the wrong one leaves the screen dark (v2.1 on a v2) or the touch dead (v2 on a v2.1).
+    # An older firmware does not say: then it is a v2 build.
+    hw = kp.get("hw") or ("v2" if connected else "")
+    target = hw if hw in ("v2", "v2.1") else "v2"
+    check("keypad", connected if st else None, "keypad connected to Abra" + (f" (board {hw})" if hw else ""), fix)
     want = firmware_version()
     have = kp.get("fw")
     check("firmware", (vtuple(have) >= vtuple(want)) if connected and want else None,
           f"keypad firmware up to date (keypad {have or '?'}, this checkout {want or '?'})",
-          "Flash it: SETUP step 4 (sh firmware/build.sh v2 flash, with Abra quit)")
+          f"Flash it: SETUP step 4 (sh firmware/build.sh {target} flash, with Abra quit)")
     fonts = kp.get("fonts")      # firmware 0.69+: the fonts live in their own part of the flash
     check("fonts", (fonts == "ok") if connected and fonts else None,
           f"keypad fonts match this checkout ({fonts or '?'})",
-          "Flash the fonts: sh firmware/build.sh v2 fonts (about 2 minutes, with Abra quit)")
+          f"Flash the fonts: sh firmware/build.sh {target} fonts (about 2 minutes, with Abra quit)")
     mic = "Abra Mic" in run("system_profiler", "SPAudioDataType") if connected else None
     check("mic", mic, "\"Abra Mic\" shows up as a microphone", "Unplug and replug the keypad; check its firmware.",
           required=False)

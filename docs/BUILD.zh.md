@@ -91,17 +91,21 @@ LCSC 料号就是他们的）。KiCad 板文件是 `pcb/v2/out/keypad.kicad_pcb`
 ## 5. 固件
 
 见 [firmware/README.zh.md](../firmware/README.zh.md)：装好 arduino-cli 和 RP2350 core，然后
-`sh firmware/build.sh v2 flash`。键盘固件驱动的是 3.5" ST7796S（`display.h`）；2.4" ST7789 需要先在那里改屏幕型号。
+`sh firmware/build.sh v2 all`，它先写程序再写字库（新板子两样都没有；只运行 `v2 flash` 的话只写程序，屏幕会提示
+「No fonts in flash」）。做了触摸改线的板子是 v2.1：`sh firmware/build.sh v2.1 all`。键盘固件驱动的是 3.5" ST7796S
+（`display.h`）；2.4" ST7789 需要先在那里改屏幕型号。
 
 ## 6. Mac 端
 
 ```
-sh install/install.sh                  # agentdeck 守护进程（launchd 用户代理）和 hook 脚本
+sh install/install.sh                  # 编译 Abra 应用，装到 ~/Applications 并打开
 python3 install/install_hooks.py       # Claude Code 的 hooks，写入 ~/.claude/settings.json（--remove 可撤销）
 python3 install/install_hooks.py --codex   # Codex 的 hooks，写入 ~/.codex/hooks.json（Codex 会让你确认信任）
-sh app/build.sh                        # Abra 应用，装到 ~/Applications
 ```
 
-守护进程只监听 127.0.0.1，令牌在 `~/.config/agentdeck/token`。插上键盘：它会出现为一个 USB 键盘、一个串口和一个麦克风
-（"Abra Mic"）。打开 Abra 可以改每个键的功能和颜色。测试：`python3 tests/test_flow.py`（守护进程和 hooks，不需要硬件），
-`tests/test_keypad.py` 和 `tests/test_usbmic.py`（需要接上键盘）。
+完整的步骤在 [SETUP.zh.md](SETUP.zh.md) 里，每一步之后都有检查（`python3 install/doctor.py`）。
+
+Abra 应用本身就是键盘和 agent 的 hooks 要连的那个服务，没有另外的后台程序。它只监听 127.0.0.1，令牌在
+`~/.config/agentdeck/token`。插上键盘：它会出现为一个 USB 键盘、一个串口和一个麦克风（"Abra Mic"）。打开 Abra 可以改
+每个键的功能和颜色。不需要硬件的测试：`python3 tests/test_flow.py`、`tests/test_keypad.py`（模拟的键盘）、
+`tests/test_memory.py`、`swift test --package-path app/Abra`。需要接上键盘的：`tests/test_usbmic.py`。
