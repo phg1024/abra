@@ -119,7 +119,7 @@ extension Deck {
         defer {
             locked {
                 if keypad["port"] == .string(path) {
-                    for k in ["port", "fw", "since", "vsys", "vsys_min"] { keypad[k] = .null }
+                    for k in ["port", "fw", "hw", "touch", "since", "vsys", "vsys_min"] { keypad[k] = .null }
                 }
             }
         }
@@ -133,6 +133,8 @@ extension Deck {
         locked {
             keypad["port"] = .string(path)
             keypad["fw"] = hello["fw"]
+            keypad["hw"] = hello["hw"]           // firmware 0.73+: which board it was built for (v2, v2.1)
+            keypad["touch"] = hello["touch"]     // v2.1: ok / none
             keypad["fonts"] = hello["fonts"]
             keypad["since"] = .double(now())
             keypad["last_rx"] = .double(now())
@@ -145,8 +147,10 @@ extension Deck {
                 "(1 serial in, 2 hello/hb, 3 keys, 4 LEDs, 5 touch, 6 screen); last local op:", op,
                 hello["opv"], "at", hello["opago"], "ms after boot")
         }
-        Log.shared.write(["keypad connected", path, "fw", hello["fw"], "keys", nkeys]
-                         + (hello["fonts"].truthy ? ["fonts", hello["fonts"]] : []))
+        Log.shared.write(["keypad connected", path, "fw", hello["fw"]]
+                         + (hello["hw"].truthy ? ["hw", hello["hw"]] : []) + ["keys", nkeys]
+                         + (hello["fonts"].truthy ? ["fonts", hello["fonts"]] : [])
+                         + (hello["touch"].truthy ? ["touch", hello["touch"]] : []))
         try port.send(keymap(nkeys).merging(["t": "keymap"]))
         try port.send(keypadLook(nkeys).merging(["t": "cfg"]))
         locked { outbox.removeAll() }

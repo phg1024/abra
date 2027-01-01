@@ -7,8 +7,8 @@ FP = '/System/Library/Fonts/STHeiti Medium.ttc'
 def F(n): return ImageFont.truetype(FP, n)
 INK = '#1E1E22'; MUTED = '#8A8696'; GREY = '#B9B6C2'
 NEW = '#E8590C'; VCC = '#D6336C'; GND = '#2B2B31'; TOUCH = '#1971C2'
-d.text((40, 28), 'v2 触摸改线：屏幕那头动 4 处，板子不动', font=F(40), fill=INK)
-d.text((40, 84), '灰线 = 不变；彩色 = 要改的。改完用  TOUCH=1 sh firmware/build.sh v2 flash  刷固件（只在改完线以后）。', font=F(22), fill=MUTED)
+d.text((40, 28), 'v2.1 = v2 加触摸改线：屏幕那头动 4 处，板子不动', font=F(40), fill=INK)
+d.text((40, 84), '灰线 = 不变；彩色 = 要改的。改完就是 v2.1：先退出 Abra，再用  sh firmware/build.sh v2.1 flash  刷它自己的固件。', font=F(22), fill=MUTED)
 
 # J2 column (left)
 J2 = [(1, '+3V3', '光敏'), (2, 'ALS', '光敏'), (4, 'GND', ''), (5, '+3V3_LCD', ''), (6, 'LCD_SCK', 'GP22'),

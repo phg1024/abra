@@ -5,8 +5,11 @@
 #   sh firmware/build.sh v2 fonts                    v2: the fonts, into their own part of the flash (~8 MB, about
 #                                                    2 minutes); once, and again only when the fonts change
 #   sh firmware/build.sh v2 all                      v2: the program, then the fonts (a new board)
-#   TOUCH=1 sh firmware/build.sh v2 [flash]          v2 with the screen's touch rewired onto J2.8 / J2.10
-#                                                   (docs/v2-touch-rewire.png): only after that rewiring
+#   sh firmware/build.sh v2.1 [flash | all]          v2.1: a v2 board with the screen's touch rewired onto J2.8 / J2.10
+#                                                    (docs/v2-touch-rewire.png). Its own firmware, in build-v2.1:
+#                                                    never on a board without that rewiring (its screen stays
+#                                                    dark), and never the v2 firmware on a rewired one.
+#                                                    The fonts are the same: v2.1 fonts = v2 fonts
 #   sh firmware/build.sh pico flash                 compile and flash: copies the .uf2 to the RPI-RP2 drive if the
 #                                                   Pico is in BOOTSEL mode, else resets it over its USB port
 #   sh firmware/build.sh nano [/dev/cu.usbmodemX]   Nano ESP32: compile, and with a port upload over DFU
@@ -48,18 +51,22 @@ case $BOARD in
       [ -n "$PORT" ] || { echo "no Pico found: hold BOOTSEL while plugging it in, then run again"; exit 1; }
       arduino-cli upload --fqbn "$FQBN" --port "$PORT" --input-dir build-pico agentkeypad
     fi ;;
-  v2)
-    # v2 main board (RP2350A): same firmware, BOARD_V2 picks its pins, matrix and screen
+  v2|v2.1)
+    # v2 main board (RP2350A): same firmware, BOARD_V2 picks its pins, matrix and screen.
+    # v2.1 is that board with the touch rewired: V2_TOUCH, and its own output folder so the two never mix
     FQBN="rp2040:rp2040:generic_rp2350:variantchip=RP2350A,flash=16777216_0,freq=150"
     DEFS="-DBOARD_V2"
-    [ "${TOUCH:-0}" = 1 ] && DEFS="$DEFS -DV2_TOUCH" && echo "building with the rewired touch (V2_TOUCH)"
+    OUT=build-v2
+    [ "${TOUCH:-0}" = 1 ] && { echo "TOUCH=1 is gone: the rewired board is its own target, sh firmware/build.sh v2.1"; exit 1; }
+    if [ "$BOARD" = v2.1 ]; then DEFS="$DEFS -DV2_TOUCH"; OUT=build-v2.1; fi
+    echo "building for $BOARD into firmware/$OUT"
     python3 -I tools/fontblob.py build-v2-fonts     # the fonts' blob, and agentkeypad/fonts_blob.h with its crc
     if [ "$2" = fonts ]; then to_bootsel_copy build-v2-fonts/fonts.uf2 RP2350; exit 0; fi
     arduino-cli compile --fqbn "$FQBN" --build-property "compiler.cpp.extra_flags=$DEFS" \
       --build-property "compiler.c.extra_flags=$DEFS" \
-      --output-dir build-v2 agentkeypad
+      --output-dir "$OUT" agentkeypad
     [ "$2" = flash ] || [ "$2" = all ] || exit 0
-    to_bootsel_copy build-v2/agentkeypad.ino.uf2 RP2350
+    to_bootsel_copy "$OUT/agentkeypad.ino.uf2" RP2350
     # program first: it runs without fonts (and says so), and answers the 1200 baud touch for the fonts' turn
     if [ "$2" = all ]; then sleep 3; to_bootsel_copy build-v2-fonts/fonts.uf2 RP2350; fi ;;
   nano)
@@ -73,5 +80,5 @@ case $BOARD in
         --upload-property tools.dfu-util.path="$(brew --prefix)/bin" agentkeypad
     fi ;;
   *)
-    echo "usage: build.sh pico [flash] | v2 [flash | fonts | all] | nano [port]"; exit 1 ;;
+    echo "usage: build.sh pico [flash] | v2 [flash | fonts | all] | v2.1 [flash | fonts | all] | nano [port]"; exit 1 ;;
 esac

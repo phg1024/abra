@@ -10,7 +10,7 @@
 // v2 main board: SPI0 on GP22 (SCK) / GP23 (MOSI), CS GP19, RST GP21, DC GP24, backlight GP25, through the J2 wires;
 // no touch lines (12-03: they became the mic switch, status light and light sensor)
 #if defined(V2_TOUCH)
-// touch rewired (12-28, docs/v2-touch-rewire.png): the screen's CS tied to GND and its RST to VCC at the screen, so
+// v2.1 = touch rewired (12-28, docs/v2-touch-rewire.png; build.sh v2.1): the screen's CS tied to GND and its RST to VCC at the screen, so
 // J2.8 (GP21, was LCD_RST) carries the touch SDA and J2.10 (GP19, was LCD_CS) the touch SCL. GP19 / GP21 are not an
 // I2C pair on the RP2350 (both SCL), so the touch is read by software I2C (SoftFT6336 below); INT and RST not wired
 static const int LCD_SPI = 0, LCD_SCK = 22, LCD_MOSI = 23, LCD_DC = 24, LCD_CS = -1, LCD_RST = -1, LCD_BL = 25;

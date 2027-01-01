@@ -801,7 +801,7 @@ public final class Deck: @unchecked Sendable {
             let ranked = out.indices.filter { out[$0].0.slot != nil }.sorted { Phase.less(out[$0].0.key, out[$1].0.key) }
             for (i, idx) in ranked.enumerated() { out[idx].1["order"] = .int(i) }
             var kp: [String: JSON] = [:]
-            for k in ["port", "fw", "fonts", "since", "up", "heap", "vsys", "als", "mic", "amb", "mn", "mms", "mlv", "mus",
+            for k in ["port", "fw", "hw", "touch", "fonts", "since", "up", "heap", "vsys", "als", "mic", "amb", "mn", "mms", "mlv", "mus",
                       "musx", "mdr"] {
                 kp[k] = keypad[k]
             }

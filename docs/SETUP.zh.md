@@ -91,6 +91,8 @@ open ~/Applications/Abra.app                        # 重新打开 Abra：刷写
 
 字库放在闪存里单独的一块：`all` 两样都写，以后更新只要 `sh firmware/build.sh v2 flash`（只写程序，大约 10 秒）。`sh firmware/build.sh v2 fonts` 只写字库。键盘会自己重启。跑一下自检：`keypad`、`firmware` 和 `fonts` 应该通过，`mic` 应该能找到「Abra Mic」。这份固件是给 3.5 寸屏的。
 
+**触摸（可选，v2.1）。** 按 [v2-touch-rewire.png](v2-touch-rewire.png) 改过屏幕接线的 v2 板子叫 v2.1，用它自己的固件：这一节里写 `v2` 的地方都换成 `v2.1`（`sh firmware/build.sh v2.1 all`）。两种不要混用：v2.1 固件刷到没改线的板子上，屏幕不亮；v2 固件刷到改过线的板子上，没有触摸。字库两种通用。
+
 ## 5. 完成
 
 `python3 install/doctor.py` 输出「All required checks pass.」之后 **USER**：看一眼键盘。开着 Claude Code 或 Codex 会话时，屏幕上有它的卡片，对应的键是亮的。然后把 [GUIDE.zh.md](GUIDE.zh.md)（[English](GUIDE.md)）给用户。

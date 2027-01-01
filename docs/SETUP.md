@@ -116,6 +116,11 @@ The fonts live in a part of the flash of their own: `all` writes both, and later
 alone. The keypad restarts on its own. Run the doctor: `keypad`, `firmware` and `fonts` should pass, and `mic` should find
 "Abra Mic". The firmware is for the 3.5-inch screen.
 
+**Touch (optional, v2.1).** A v2 board whose screen wires were changed as in
+[v2-touch-rewire.png](v2-touch-rewire.png) is a v2.1 and has its own firmware: write `v2.1` wherever this section says
+`v2` (`sh firmware/build.sh v2.1 all`). Do not mix them: the v2.1 firmware on a board without the rewiring leaves the
+screen dark, and the v2 firmware on a rewired board has no touch. The fonts are the same for both.
+
 ## 5. Done
 
 `python3 install/doctor.py` reports "All required checks pass." Then **USER**: look at the keypad. With a Claude

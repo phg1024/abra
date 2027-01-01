@@ -45,7 +45,17 @@ LGFX_Sprite canvas(&lcd);
 bool useCanvas = false;
 #endif
 
-static const char *FW = "0.72";
+static const char *FW = "0.73";
+// which board this build is for: hello reports it, so the Mac's log says which firmware a keypad runs
+#if defined(BOARD_V2) && defined(V2_TOUCH)
+static const char *HW = "v2.1";          // a v2 board with the screen's touch rewired (build.sh v2.1)
+#elif defined(BOARD_V2)
+static const char *HW = "v2";
+#elif defined(ARDUINO_ARCH_RP2040)
+static const char *HW = "pico";
+#else
+static const char *HW = "nano";
+#endif
 
 // Watchdog (RP2040): if loop() stops for WDT_MS the chip reboots by itself. Before each step loop() writes a
 // breadcrumb into a watchdog scratch register, which survives that reboot; hello then reports where it stopped.
@@ -450,7 +460,11 @@ void sendSimple(const char *t) {
   if (!strcmp(t, "hello")) {
     d["app"] = "agentkeypad";
     d["fw"] = FW;
+    d["hw"] = HW;
     d["keys"] = NKEYS;
+#if defined(BOARD_V2) && defined(V2_TOUCH)
+    d["touch"] = lcd.softTouch.found ? "ok" : "none";   // did the touch chip answer on the rewired lines
+#endif
 #if defined(BOARD_V2)
     d["fonts"] = fontsState == 0 ? "ok" : fontsState == 1 ? "missing" : "other";   // the doctor's "fonts" check
 #endif
@@ -2889,6 +2903,14 @@ void micPump() {
   critical_section_exit(&micCs);
 }
 static void umicDescCb(int itf, uint8_t *dst, int len, void *) { umic_desc(itf, umicEp, umicStr, dst, len); }
+// The USB task four times a millisecond (12-31). Each microphone packet is loaded by the USB task after the one before
+// it went out, and must be in place before the next 1 ms frame. The core runs that task from a 1 ms timer and from
+// Serial calls; loop() makes those every pass, so the packets were in time only while loop() was quick. Whenever it
+// was busy for over a millisecond (a full screen draw takes ~50 ms, a v2.1 touch read 2 ms every 30 ms) packets came
+// late, and the Mac closed and reopened the stream: 50 ms of sound gone and a click each time, once or twice a second
+// with the touch (41-45 thousand samples a second, not 48). With this timer the task no longer waits for loop().
+static repeating_timer_t usbTickTimer;
+static bool usbFastTick(repeating_timer_t *) { irq_set_pending(USB.usbTaskIRQ); return true; }
 
 void usbMicBegin() {
   critical_section_init(&micCs);
@@ -2917,6 +2939,7 @@ void usbMicBegin() {
   umicStr = USB.registerString("Abra Mic");
   USB.registerInterface(2, umicDescCb, nullptr, umic_desc_len(), 5, 1 << 9);   // PID bit: Macs re-read the descriptors
   USB.connect();
+  add_repeating_timer_us(-250, usbFastTick, nullptr, &usbTickTimer);
 }
 #endif
 
@@ -3151,7 +3174,7 @@ void loop() {
 
 #if HAS_DISPLAY
   static uint32_t lastTouch = 0, lastDraw = 0;
-#if !defined(BOARD_V2) || defined(V2_TOUCH)   // v2: only with the touch rewired (TOUCH=1 build)
+#if !defined(BOARD_V2) || defined(V2_TOUCH)   // v2: only with the touch rewired (the v2.1 build)
   if (now - lastTouch >= 30) {
     lastTouch = now;
     CRUMB(5);
